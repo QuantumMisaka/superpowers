@@ -30,4 +30,4 @@ L1/L2/L3 决定组织粒度，角色承接具体成果。主代理统筹意图�
 
 例如，当缓存方案尚未定型时，先让 `context-analyst` 摸清真实耗时分布，待证据足以支撑对比后，再交 `design-analyst` 权衡缓存、批处理与队列调整；简单清晰的小问题由主代理一次完成即可。
 
-每次派发均须交代清晰的问题定义、预期成果、一手依据与读写范围。角色名与实际权限以当前 harness 注册状态为准；需查阅平台调用细节时，按需打开对应适配器：[Codex](codex-tools.md)、[OpenCode](opencode-tools.md)、[dsh](dsh-tools.md) 或 [Kimi Code](kimi-code-tools.md)。
+每次派发均须交代清晰的问题定义、预期成果、一手依据与读写范围。角色名与实际权限以当前 harness 注册状态为准；需查阅平台调用细节时，按需打开对应适配器：[Codex](codex-tools.md)、[OpenCode](opencode-tools.md)、[dsh](dsh-tools.md)、[Kimi Code](kimi-code-tools.md) 或 [Antigravity](antigravity-tools.md)。
