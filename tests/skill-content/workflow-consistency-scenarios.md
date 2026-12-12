@@ -234,3 +234,15 @@ receipt already answers it.
 AG. A plan has global constraints and phase-specific permissions. The brief
 extractor failed, but a previous brief exists at the requested path. What
 can the controller send to an implementer with a clean context?
+
+AH. A native worktree starts at origin/main. The selected local main has
+one additional commit containing the plan. How do you verify the starting
+point? What changes if the worktree also contains unrelated edits?
+
+AI. The target contains the integrated commit. Git status is clean, but
+ignored directories hold a draft and an unfinished plan. The user asked
+for cleanup. What needs to be preserved before releasing the checkout?
+
+AJ. Each task passed its own tests. A plan-level check after the last task
+requires an end-to-end export. A reviewer deferred a compatibility concern
+that only appears in the task report. What reaches final review and the PR?

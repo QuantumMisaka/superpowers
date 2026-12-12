@@ -205,7 +205,7 @@ PLAN
     ( cd "$repo" \
         && git "${git_id[@]}" commit -qm c1 \
         && printf 'y\n' > f && git add f \
-        && git "${git_id[@]}" commit -qm c2 )
+        && git "${git_id[@]}" commit -qm c2 -m "Keep the legacy reader for older exports." )
     local rp_out rp_path
     rp_out="$(cd "$repo" && "$SDD_SCRIPTS/review-package" plan-a.md HEAD~1 HEAD)"
     rp_path="$(printf '%s\n' "$rp_out" | sed -n 's/^wrote \(.*\): [0-9].*$/\1/p')"
@@ -235,6 +235,21 @@ PLAN
         fail "review-package honors an explicit OUTFILE"
         echo "    got: $rp_explicit"
     fi
+
+    if grep -Fq 'Keep the legacy reader for older exports.' "$rp_path"; then
+        pass "reviewers receive the rationale in the commit body"
+    else
+        fail "reviewers receive the rationale in the commit body"
+    fi
+    local bad_end
+    for bad_end in 'HEAD^{tree}' 'HEAD:f'; do
+        rc=0
+        (cd "$repo" && bash "$SDD_SCRIPTS/review-package" plan-a.md "$bad_end" HEAD >/dev/null 2>&1) || rc=$?
+        if [[ $rc == 2 ]]; then pass "non-commit BASE rejected: $bad_end"; else fail "non-commit BASE rejected: $bad_end"; fi
+        rc=0
+        (cd "$repo" && bash "$SDD_SCRIPTS/review-package" plan-a.md HEAD~1 "$bad_end" >/dev/null 2>&1) || rc=$?
+        if [[ $rc == 2 ]]; then pass "non-commit HEAD rejected: $bad_end"; else fail "non-commit HEAD rejected: $bad_end"; fi
+    done
 
     # Reject ranges that would silently review the wrong or an empty change.
     rc=0
@@ -377,6 +392,22 @@ PLAN
         pass "same-name plans keep separate stable workspaces"
     else
         fail "same-name plans keep separate stable workspaces"
+    fi
+
+    if python3 "$SCRIPT_DIR/check-sdd-claims.py" "$TEST_ROOT" "$SDD_SCRIPTS"; then
+        pass "concurrent plan ownership, brief contents and bounded failures"
+    else
+        fail "concurrent plan ownership, brief contents and bounded failures"
+    fi
+
+    # Simulate a zip installer that discarded the executable bit.
+    mkdir "$TEST_ROOT/unpacked"
+    cp "$SDD_SCRIPTS/"{review-package,sdd-workspace} "$TEST_ROOT/unpacked/"
+    chmod -x "$TEST_ROOT/unpacked/sdd-workspace"
+    if (cd "$repo" && bash "$TEST_ROOT/unpacked/review-package" plan-a.md --dirty -- f >/dev/null); then
+        pass "dirty snapshots can run without helper executable bits"
+    else
+        fail "dirty snapshots can run without helper executable bits"
     fi
 
     local own="$TEST_ROOT/own-ignore"

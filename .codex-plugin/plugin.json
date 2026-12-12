@@ -1,6 +1,6 @@
 {
   "name": "superpowers",
-  "version": "7.0.0-qm.2",
+  "version": "7.1.0-qm.1",
   "description": "QuantumMisaka Superpowers fork: engineering workflows and shared subagent roles with optional Codex GPT/DeepSeek routing.",
   "author": {
     "name": "QuantumMisaka",

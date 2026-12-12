@@ -17,4 +17,4 @@ Compare the goal, assumptions, interfaces and dependencies with the current chec
 
 Work in dependency order. For each package, verify the acceptance criteria at the affected interface. If evidence invalidates a later step, update the remaining plan and retain completed work. Record decisions that future maintainers will need.
 
-Check the combined behavior against the original goal. For example, after migrating a parser and its callers, run a representative input through the public command. Report the outcome and any material gaps. Use `finishing-a-development-branch` when integration or cleanup is requested.
+Return to the original plan for overall acceptance checks, including any after the last task. Run them on the combined result before final review. For example, after migrating a parser and its callers, run a representative input through the public command. Report the outcome and carry material unresolved findings into the handoff or PR. Use `finishing-a-development-branch` when integration or cleanup is requested.

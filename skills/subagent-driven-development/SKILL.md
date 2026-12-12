@@ -22,7 +22,7 @@ Check which packages already have results or an active owner. For remaining assi
 
 For a document, give one writer ownership of the argument and voice for its genre and primary reader.
 
-If using `scripts/task-brief PLAN_FILE TASK_NUMBER [OUTFILE]`, verify the extracted scope and add applicable phase constraints. On failure the previous brief may still exist. Re-extract successfully or prepare a fresh brief from the current plan before dispatch.
+If using `bash scripts/task-brief PLAN_FILE TASK_NUMBER [OUTFILE]`, verify the extracted scope and add applicable phase constraints. On failure the previous brief may still exist. Re-extract successfully or prepare a fresh brief from the current plan before dispatch.
 
 Continue local coordination or independent work while subagents run, using the harness's event wait mechanism when idle.
 
@@ -34,9 +34,8 @@ Return a blocking finding and its reproduction to the original implementer when 
 
 ## 4. Integrate and Finish
 
-Once all packages pass verification and any required review:
-1. Run the integration checks covering the combined changes.
-2. Summarize the delivered outcome, key evidence, and any material technical decisions.
+1. Return to the original plan. Task briefs omit plan-level sections, including any closing checks. Run those checks and verify the integrated result before final review.
+2. Resolve blockers. Report the outcome, key evidence and any deferred findings that affect the user. Pass these findings to the parent agent or PR author even when they are absent from the commit history.
 3. If integration or worktree cleanup was requested, execute it via `finishing-a-development-branch`.
 
-For optional artifacts, `scripts/sdd-workspace` locates the plan directory and `scripts/review-package` captures a review diff.
+For optional artifacts, run `bash scripts/sdd-workspace` to locate the plan directory or `bash scripts/review-package` to capture a review diff. Run these helpers from the target checkout using the path to the installed script.

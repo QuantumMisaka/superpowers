@@ -39,12 +39,13 @@ Run the relevant verification on the integrated result. If a check fails after m
 
 ### Push and Pull Request
 
-Push the branch to the remote and create the PR with `gh pr create` (after `gh auth status`) or the repository's forge CLI. Keep the worktree in place until the PR is merged.
+Push the branch to the remote and create the PR with `gh pr create` (after `gh auth status`) or the repository's forge CLI. Include deferred findings that affect use or follow-up in the PR description, together with their impact. Keep the worktree in place until the PR is merged.
 
 ## 4. Clean Up or Archive Worktree
 
 When cleaning up after a verified local merge or an independent cleanup request:
 
 1. **Verify ownership and absorption**: Confirm the worktree is not used by another active session and its commits are reachable from the target branch (or archived).
-2. **Preserve state under project retention rules**: Inspect `git status --porcelain` and submodule state. Instead of destructive deletion, prefer moving or archiving residual files/worktrees to `~/scratch/` with a clear recovery note. If submodules prevent `git worktree move`, archive the directory with intact metadata before removing the worktree registration.
-3. **Release registration and owned refs**: After verifying the target or recoverable archive, release only this worktree's registration. From a remaining checkout, delete its recorded recovery ref with `git update-ref -d "$ref" "$tip"` using the expected owned tip. On mismatch, keep the ref and investigate. Keep named branches unless deletion was requested.
+2. **Inspect local work** in the target worktree. Run `git status --porcelain --untracked-files=all --ignore-submodules=none` and `git ls-files --others --ignored --exclude-standard --directory`. Inspect ignored directories for drafts, saved sessions and unfinished plans, especially `.superpowers/`. Check affected submodules separately. A clean status can hide all of these.
+3. **Preserve recoverable state.** Follow project retention rules. Move or archive residual work to `~/scratch/` or the agreed location, verify the copy and record how to restore it. If submodules block `git worktree move`, preserve the checkout and its metadata. Before any unapproved loss, list the affected files and leave the worktree intact pending a decision.
+4. **Release registration and owned refs**: After verifying the target or recoverable archive, release only this worktree's registration. From a remaining checkout, delete its recorded recovery ref with `git update-ref -d "$ref" "$tip"` using the expected owned tip. On mismatch, keep the ref and investigate. Keep named branches unless deletion was requested.

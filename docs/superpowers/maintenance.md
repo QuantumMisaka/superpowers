@@ -25,11 +25,12 @@
 ```bash
 bash tests/skill-content/run-tests.sh
 bash tests/claude-code/test-sdd-workspace.sh
+python3 -m pytest -q tests/hermes
 python3 -m unittest discover -s tests/codex -p 'test_subagent_installer.py'
 bash tests/codex/test-package-codex-plugin.sh
 ```
 
-上述检查依次覆盖技能结构与适配、工作包简报与审阅材料、角色安装与配置保留、已提交源码的插件归档。路由行为按[场景集](../../tests/skill-content/workflow-consistency-scenarios.md)选题，对比调整前后的决策。文档调整核对链接和命令。涉及挂载步骤时，用临时目录验证首次安装、重复执行和同名冲突。
+上述检查依次覆盖技能结构与适配、工作包简报与审阅材料、Hermes 模拟注册与首轮注入、角色安装与配置保留、已提交源码的插件归档。路由行为按[场景集](../../tests/skill-content/workflow-consistency-scenarios.md)选题，对比调整前后的决策。文档调整核对链接和命令。涉及挂载步骤时，用临时目录验证首次安装、重复执行和同名冲突。
 
 行为变化采用有界真实任务验证，分别报告配置发现、实际角色调用、模型路由和权限效果。最近的[共享角色验收](validation/shared-subagents-2026-11-17.md)记录了原生/通用派发及 Codex V2 沙箱继承边界；[早期路由验证](validation/subagent-routing-2026-09-13.md)保留其原时点证据。
 
@@ -37,9 +38,9 @@ bash tests/codex/test-package-codex-plugin.sh
 
 按上游版本人工纳入，保留 `sync(upstream-vX)` 合并历史：查询上游版本与 SHA，对比上次合入点，审阅相关差异，在有实际隔离需要的工作区处理合并并验证，再在任务授权内发布 fork、更新消费仓 gitlink。文件所有权与合并判断遵循 AGENTS。
 
-当前选择性基线为上游 v7.0.0；Codex fork 清单版本 `7.0.0-qm.2` 包含共享角色和可选安装，其他 harness 清单按各自发布维护。该版本不表示所有上游平台实现已完整纳入；依据见[选择性合入记录](reports/2026-10-18-upstream-v7-selective.md)。
+当前选择性基线为 [v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0)（`522986d`），Codex 与 Hermes 清单版本为 `7.1.0-qm.1`。沿用[本 fork 的协作方式](reports/2026-10-18-upstream-v7-selective.md)，按项目选择分支和审阅范围。工作树创建时核对起点，清理前检查忽略文件。整体验收回到原计划，未决问题随交接传递。
 
-2026-12-12 单独移植 [v7.1.0 的任务简报处理](https://github.com/obra/superpowers/blob/v7.1.0/skills/subagent-driven-development/scripts/task-brief)。本 fork 一次读取计划，同级或更高标题结束当前任务。任务 ID 重复时拒绝合并，计划缺失时保留报错，防止旧简报被当成新任务派发。
+同名计划通过独占标记分配工作目录。同一计划的重复调用复用目录。简报保留计划头，在同级或更高标题前结束，编号重复或计划缺失时报错。提交审阅包固定两端的提交并保留提交正文，未提交改动仍按指定路径生成快照。无扩展名的派发脚本用 LF 和 Bash，Hermes 子代理按任务加载所需技能。
 
 父仓 `sync-superpowers.sh` 默认同步 fork 与 origin，`--mount` 只更新本机软链；两者都不执行 obra 的版本合并。上游是否更新，以成功的远端查询与 Git 比较为准。
 

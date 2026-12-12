@@ -45,7 +45,8 @@ slug=$(basename "$plan" .md)
 # Physical path, spelled the way pwd -P spells the plan path below: on Git
 # Bash, rev-parse prints C:/Users/... while pwd prints /c/Users/..., and the
 # repo-relative marker check needs both in the same form.
-root=$(CDPATH='' cd -- "$(git rev-parse --show-toplevel)" && pwd -P)
+toplevel=$(git rev-parse --show-toplevel) || exit 2
+root=$(CDPATH='' cd -- "$toplevel" && pwd -P)
 base="$root/.superpowers/sdd"
 
 # Normalize the plan path (physical directory, so relative/absolute/../
@@ -58,30 +59,65 @@ case "$plan_abs" in
   *)         plan_id=$plan_abs ;;
 esac
 
-# True when the workspace at $1 is (or becomes) this plan's: an existing
-# marker must name this plan; a missing marker means a new workspace or a
-# pre-marker legacy one, and either way the plan claims it by writing one.
-owns() {
-  if [ -e "$1/plan-path" ]; then
-    [ "$(cat "$1/plan-path")" = "$plan_id" ]
-  else
-    mkdir -p "$1"
-    printf '%s\n' "$plan_id" > "$1/plan-path"
-  fi
-}
-
-dir="$base/$slug"
-if ! owns "$dir"; then
-  parent=$(basename "$plan_dir")
-  dir="$base/$slug-$parent"
-  if ! owns "$dir"; then
-    n=2
-    while ! owns "$base/$slug-$parent-$n"; do n=$((n + 1)); done
-    dir="$base/$slug-$parent-$n"
-  fi
+# Selective port of obra/superpowers v7.1.0. A blocked parent is a setup
+# failure, not a reason to search for more suffixed workspace names.
+if ! mkdir -p "$base" || [ ! -w "$base" ]; then
+  echo "sdd-workspace: cannot write to $base" >&2
+  exit 2
+fi
+# Respect project-specific ignore rules, including during simultaneous setup.
+if [ ! -f "$base/.gitignore" ]; then
+  (set -C; printf '*\n' > "$base/.gitignore") 2>/dev/null || [ -f "$base/.gitignore" ] || exit 2
 fi
 
-# Create-only: a repo may commit its own .gitignore here (e.g. to version
-# progress.md ledgers); overwriting it would revert that on every run.
-[ -e "$base/.gitignore" ] || printf '*\n' > "$base/.gitignore"
-CDPATH='' cd -- "$dir" && pwd
+tmp_marker=""
+trap 'if [ -n "$tmp_marker" ]; then rm -f -- "$tmp_marker"; fi' EXIT
+
+# Publish a complete marker with an exclusive hard link. Filesystems without
+# links use exclusive creation instead. A losing writer must read the winner's
+# marker before deciding whether to reuse this directory or try another.
+owns() {
+  local marker="$1/plan-path" attempts=0
+  if [ ! -e "$marker" ]; then
+    mkdir -p "$1" 2>/dev/null || return 1
+    if [ -z "$tmp_marker" ]; then
+      tmp_marker=$(mktemp "$base/.plan-path.XXXXXXXX") || exit 2
+      printf '%s\n' "$plan_id" > "$tmp_marker" || exit 2
+    fi
+    if [ ! -e "$marker" ] && ! ln "$tmp_marker" "$marker" 2>/dev/null; then
+      if [ ! -e "$marker" ]; then
+        (set -C; printf '%s\n' "$plan_id" > "$marker") 2>/dev/null || [ -f "$marker" ] || return 1
+      fi
+    fi
+  fi
+  [ -f "$marker" ] || return 1
+  # With noclobber, another reader may see the file before its first write.
+  # Never assign a second directory to a plan whose owner is still unknown.
+  while [ ! -s "$marker" ]; do
+    if [ "$attempts" -ge 25 ]; then
+      echo "sdd-workspace: incomplete workspace marker: $marker" >&2
+      exit 2
+    fi
+    sleep 0.02
+    attempts=$((attempts + 1))
+  done
+  [ "$(cat "$marker")" = "$plan_id" ]
+}
+
+parent=$(basename "$plan_dir")
+n=0
+while [ "$n" -le 100 ]; do
+  case "$n" in
+    0) dir="$base/$slug" ;;
+    1) dir="$base/$slug-$parent" ;;
+    *) dir="$base/$slug-$parent-$n" ;;
+  esac
+  if owns "$dir"; then
+    CDPATH='' cd -- "$dir"
+    if command -v cygpath >/dev/null 2>&1; then cygpath -m "$PWD"; else pwd -P; fi
+    exit 0
+  fi
+  n=$((n + 1))
+done
+echo "sdd-workspace: no available workspace for $plan (last suffix 100)" >&2
+exit 2

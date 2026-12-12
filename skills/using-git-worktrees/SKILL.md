@@ -25,6 +25,8 @@ BRANCH=$(git branch --show-current)
 
 ## 2. Create the Isolated Worktree
 
+Record the intended starting commit before switching directories. Use the project's chosen base, such as local `main` or the commit containing the approved plan. For example, run `base_commit=$(git rev-parse --verify "${target_branch}^{commit}")` with the selected branch. Account separately for any required uncommitted inputs.
+
 ### 2a. Native Harness Tool (when compatible)
 
 If the harness exposes a native worktree tool (`EnterWorktree`, `WorktreeCreate`, `/worktree`), use it when its mode matches the project's workflow. If the project requires a detached worktree without a topic branch and the native tool only creates named branches, use the Git command below instead.
@@ -32,23 +34,27 @@ If the harness exposes a native worktree tool (`EnterWorktree`, `WorktreeCreate`
 ### 2b. Git Worktree Command
 
 1. **Choose directory location**: Use the user's configured directory first, then an existing `.worktrees/` or `worktrees/` directory, or default to `.worktrees/<name>` at the repo root.
-2. **Verify ignore rule** (for project-local directories): Check the intended path from the repo root, e.g. `git check-ignore -q -- ".worktrees/$name/"`. If needed, add the directory to `.gitignore` first.
+2. **Verify ignore rule** (for project-local directories): Check the intended path from the repo root, e.g. `git check-ignore -q -- "$worktree_path/"` using the actual destination. If needed, add the directory to `.gitignore` first.
 3. **Create worktree**:
    - **Detached mode** (for `main`-first projects needing temporary isolation):
      ```bash
-     git worktree add --detach "$path" "$target_branch"
+     git worktree add --detach "$worktree_path" "$base_commit"
      ```
      After creation succeeds, claim a task-specific recovery ref in the detached worktree:
      ```bash
      ref="refs/superpowers/work/$name"
-     tip=$(git -C "$path" rev-parse HEAD) && git -C "$path" update-ref "$ref" "$tip" ""
+     tip=$(git -C "$worktree_path" rev-parse HEAD) && git -C "$worktree_path" update-ref "$ref" "$tip" ""
      ```
-     The empty old value requires a new ref. If the name is taken, choose an unused name unless the task record identifies this worktree, ref and last recorded tip as yours; equal commits alone do not prove ownership. Retain that binding. After each new commit, use `git -C "$path" update-ref "$ref" HEAD "$tip"` and record the new tip only on success. On a mismatch, leave the existing ref intact and resolve ownership.
+     The empty old value requires a new ref. If the name is taken, choose an unused name unless the task record identifies this worktree, ref and last recorded tip as yours; equal commits alone do not prove ownership. Retain that binding. After each new commit, use `git -C "$worktree_path" update-ref "$ref" HEAD "$tip"` and record the new tip only on success. On a mismatch, leave the existing ref intact and resolve ownership.
    - **Named branch mode**:
      ```bash
-     git worktree add "$path" -b "$BRANCH_NAME"
+     git worktree add -b "$BRANCH_NAME" "$worktree_path" "$base_commit"
      ```
    - **Creation blocked**: Use the current checkout only if isolation was optional and it is safe to share. If isolation is required, seek an authorized isolated workspace or defer the conflicting writes; independent read-only work can continue.
+
+### 2c. Verify the starting point
+
+In the new checkout run `git merge-base --is-ancestor "$base_commit" HEAD` with the recorded SHA before editing. A native tool may start at the remote default and omit local commits. If the check fails, inspect both tips. Recreate a fresh, unused checkout at the intended commit or fast-forward a clean, owned checkout when authorized. Preserve divergent or uncommitted work and resolve any ambiguous base with the user. Recheck the result and refresh the recovery ref if its tip changed.
 
 ## 3. Task-Relevant Setup and Baseline
 

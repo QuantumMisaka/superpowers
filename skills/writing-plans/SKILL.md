@@ -22,7 +22,7 @@ Structure tasks around meaningful, independently checkable increments:
 - **Cohesive grouping**: Group changes that belong together and can be verified together; batch small, same-shape edits into a single task.
 - **Clear deliverables and dependencies**: For each task, state **what outcome it delivers, what interfaces or files it touches, how to verify it, and what downstream task it unblocks**. Specify exact paths, signatures, or values only when an external contract requires them.
 - **Proportional verification**: Separate immediate correctness checks (unit/integration tests via `test-driven-development`) from longer-running usage observations or benchmark evaluations, scheduling each according to real dependencies.
-- **Formatting**: Use checkboxes (`- [ ]`) when helpful for tracking progress. For [SDD brief extraction](../subagent-driven-development/SKILL.md), put shared constraints before the first phase or task. Give each `### Task N: Title` a unique ID and use deeper headings for its checks. A peer or higher heading ends the task.
+- **Formatting**: Use checkboxes (`- [ ]`) when helpful for tracking progress. For [SDD brief extraction](../subagent-driven-development/SKILL.md), put shared constraints before the first phase or task. Give each `### Task N: Title` a unique ID and use deeper headings for its checks. A peer or higher heading ends the task. Put shared end-to-end checks under a separate heading for the coordinator.
 
 Example of a well-scoped task:
 > **Task 2: Support new input format in request validator**
