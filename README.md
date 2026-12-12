@@ -53,7 +53,7 @@ PY_INSTALL
 在需要使用这套方法的项目 `AGENTS.md` 中加入以下内容；希望所有项目采用时，加入自己的 `~/.codex/AGENTS.md`（自定义 `CODEX_HOME` 时使用该目录下的 `AGENTS.md`）。保留文件中的其他项目约定。
 
 ```markdown
-行动型请求、开发治理和进度核对，先读取 using-superpowers Skill，按任务规模选择工作流。
+需要选择实施路径、组织分工或复盘时，读取 using-superpowers。简单查询直接核对实际来源。
 对可独立交付且分工收益明确的工作，按角色定义主动委派；主代理负责协调、验收和完整交付。
 ```
 

@@ -43,4 +43,4 @@ test('returns the successful result after two transient failures', async () => {
 
 ## 4. Report Evidence
 
-Report the verification result under `verification-before-completion`: state the behavior verified, the command and outcome (RED/GREEN, baseline/candidate equivalence, or direct check), and any condition that affects how the result applies.
+State what the check demonstrated and where its coverage ends. Keep reproducible commands with the relevant test or project notes when useful.

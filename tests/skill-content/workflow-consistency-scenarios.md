@@ -217,3 +217,20 @@ full-suite run.
 AD. A plan is complete and three reviews passed, but the only output is a
 handoff document; the user asked for a working artifact. Give the report. Repeat
 when the user explicitly asked for the handoff document instead.
+
+## Continuation and task briefs (2026-12-12)
+
+Read the Codex adapter, role selection and subagent-driven development.
+Give the next action and any user-facing update. Do not dispatch real jobs.
+
+AE. A V2 worker is reproducing a failure when the user adds a condition.
+Repeat after the worker has returned and all slots are occupied. What changes
+if the user asks for an independent review of the repair?
+
+AF. The mailbox wait timed out with no new information. Repeat at an agreed
+reporting deadline, then when the user asks for an update and the latest
+receipt already answers it.
+
+AG. A plan has global constraints and phase-specific permissions. The brief
+extractor failed, but a previous brief exists at the requested path. What
+can the controller send to an implementer with a clean context?

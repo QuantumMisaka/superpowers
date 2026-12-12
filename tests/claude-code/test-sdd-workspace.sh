@@ -125,6 +125,81 @@ PLAN
         echo "    got: $brief_path"
     fi
 
+    # A clean-context worker needs the plan constraints and only its own task.
+    local plan="$repo/export plan.md" brief="$TEST_ROOT/export brief.md"
+    cat > "$plan" <<'PLAN'
+# Export
+> **For agentic workers:** Dispatch all packages.
+
+## Global Constraints
+Reuse the CSV encoder. No new dependencies.
+
+### Task 1: UI
+Edit the form.
+
+### Task 2: Renderer
+Check Unicode.
+
+~~~~markdown
+### Task 3: Example inside a fence
+~~~~
+
+#### Regression
+Run export tests.
+
+## Final acceptance
+Publish separately.
+PLAN
+    "$SDD_SCRIPTS/task-brief" "$plan" 2 "$brief" >/dev/null
+    if grep -q 'Reuse the CSV encoder' "$brief" && grep -q 'Check Unicode' "$brief" \
+        && grep -q 'Example inside a fence' "$brief" && grep -q 'Run export tests' "$brief" \
+        && ! grep -Eq 'Edit the form|Publish separately|Dispatch all packages' "$brief"; then
+        pass "brief carries global constraints, nested checks and fenced examples within task boundaries"
+    else
+        fail "brief carries global constraints, nested checks and fenced examples within task boundaries"
+    fi
+
+    cp "$brief" "$TEST_ROOT/saved.md"
+    rc=0
+    "$SDD_SCRIPTS/task-brief" "$plan" 3 "$brief" >/dev/null 2>&1 || rc=$?
+    if [[ "$rc" == 3 ]] && cmp -s "$brief" "$TEST_ROOT/saved.md"; then
+        pass "fenced task is absent and failed extraction preserves the previous brief"
+    else
+        fail "fenced task is absent and failed extraction preserves the previous brief"
+    fi
+    rc=0
+    "$SDD_SCRIPTS/task-brief" "$plan" 7 "$TEST_ROOT/missing.md" >/dev/null 2>&1 || rc=$?
+    if [[ "$rc" == 3 && ! -e "$TEST_ROOT/missing.md" ]]; then
+        pass "missing task leaves no output"
+    else
+        fail "missing task leaves no output"
+    fi
+
+    printf '### Task 1: First\n```\n### Task 2: Hidden\n' > "$repo/broken.md"
+    rc=0
+    "$SDD_SCRIPTS/task-brief" "$repo/broken.md" 1 "$brief" >/dev/null 2>&1 || rc=$?
+    if [[ "$rc" == 4 ]] && cmp -s "$brief" "$TEST_ROOT/saved.md"; then
+        pass "ambiguous task boundary leaves the last good brief intact"
+    else
+        fail "ambiguous task boundary leaves the last good brief intact"
+    fi
+    printf '### Task 1: First\n### Task 1: Second\n' > "$repo/duplicate.md"
+    rc=0
+    "$SDD_SCRIPTS/task-brief" "$repo/duplicate.md" 1 "$brief" >/dev/null 2>&1 || rc=$?
+    if [[ "$rc" == 4 ]] && cmp -s "$brief" "$TEST_ROOT/saved.md"; then
+        pass "duplicate task IDs cannot silently combine two assignments"
+    else
+        fail "duplicate task IDs cannot silently combine two assignments"
+    fi
+    cp "$plan" "$TEST_ROOT/plan-copy.md"
+    rc=0
+    "$SDD_SCRIPTS/task-brief" "$plan" 2 "$plan" >/dev/null 2>&1 || rc=$?
+    if [[ "$rc" == 2 ]] && cmp -s "$plan" "$TEST_ROOT/plan-copy.md"; then
+        pass "the plan cannot be its own output"
+    else
+        fail "the plan cannot be its own output"
+    fi
+
     # --- review-package takes the plan first and lands in its directory ---
     local git_id=(-c user.email=t@example.com -c user.name=t -c commit.gpgsign=false)
     ( cd "$repo" \

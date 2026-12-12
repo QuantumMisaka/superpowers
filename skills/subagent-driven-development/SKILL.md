@@ -15,12 +15,14 @@ Coordinate multi-package plans by delegating independent work packages to specia
 
 ## 2. Dispatch Work Packages
 
-Choose a [role by deliverable](../using-superpowers/references/role-selection.md) and supply a focused brief ([implementer-prompt.md](implementer-prompt.md)):
+Check which packages already have results or an active owner. For remaining assignments, choose a [role by deliverable](../using-superpowers/references/role-selection.md) and supply a focused brief ([implementer-prompt.md](implementer-prompt.md)):
 - **Goal and completion criteria**: Observable behavior or artifact to deliver, plus existing verification commands.
 - **File ownership and shared state**: Separate agent contexts share the checkout and Git index. Assign disjoint file write sets when packages run concurrently, and serialize Git index, generated-file, or integration steps.
 - **Attribution baseline**: Record `BASE` before committed work, or capture pre-dispatch diffs/untracked state for dirty worktrees so package changes are cleanly attributable.
 
 For a document, give one writer ownership of the argument and voice for its genre and primary reader.
+
+If using `scripts/task-brief PLAN_FILE TASK_NUMBER [OUTFILE]`, verify the extracted scope and add applicable phase constraints. On failure the previous brief may still exist. Re-extract successfully or prepare a fresh brief from the current plan before dispatch.
 
 Continue local coordination or independent work while subagents run, using the harness's event wait mechanism when idle.
 
@@ -28,7 +30,7 @@ Continue local coordination or independent work while subagents run, using the h
 
 Check the returned evidence against the package criteria: sources for an investigation, or the attributable diff, outputs and artifacts for an implementation. Where an independent judgment would affect acceptance, use [requesting-code-review](../requesting-code-review/SKILL.md) with the [package review brief](task-reviewer-prompt.md).
 
-Keep a package open while a finding still blocks acceptance; independent packages can continue. Use the [re-review brief](re-review-prompt.md) if a repair needs fresh judgment.
+Return a blocking finding and its reproduction to the original implementer when available. Keep that package open while independent work continues. Use the [re-review brief](re-review-prompt.md) if a repair needs fresh judgment.
 
 ## 4. Integrate and Finish
 
@@ -37,4 +39,4 @@ Once all packages pass verification and any required review:
 2. Summarize the delivered outcome, key evidence, and any material technical decisions.
 3. If integration or worktree cleanup was requested, execute it via `finishing-a-development-branch`.
 
-Optional repository helpers remain available when needed (`scripts/sdd-workspace`, `scripts/task-brief`, `scripts/review-package`).
+For optional artifacts, `scripts/sdd-workspace` locates the plan directory and `scripts/review-package` captures a review diff.

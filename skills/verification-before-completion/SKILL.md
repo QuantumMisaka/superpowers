@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use before claiming work complete, fixed or passing, accepting delegated results, committing or requesting integration; match each claim to current-workstate evidence.
+description: Use when accepting delegated work, preparing integration, or judging whether partial checks support a broader delivery claim.
 ---
 
 # Verification Before Completion

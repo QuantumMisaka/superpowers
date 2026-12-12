@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Extract one task's full text from an implementation plan into a file the
+# Extract global constraints and one task from an implementation plan into a file the
 # implementer reads in one call, so the task text never has to be pasted
 # through the controller's context.
 #
@@ -16,6 +16,11 @@ fi
 
 plan=$1
 n=$2
+# Accept the same IDs as the heading parser, e.g. 2, A1, 7b and 2.1.
+if ! [[ "$n" =~ ^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$ && "$n" =~ [0-9] ]]; then
+  echo "no task matches ID: $n" >&2
+  exit 3
+fi
 [ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
 
 if [ $# -eq 3 ]; then
@@ -25,17 +30,162 @@ else
   out="$dir/task-${n}-brief.md"
 fi
 
-awk -v n="$n" '
-  /^```/ { infence = !infence }
-  !infence && /^#+[ \t]+Task[ \t]+[0-9]+/ {
-    intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
-  }
-  intask { print }
-' "$plan" > "$out"
+# Selective port from obra/superpowers v7.1.0 (522986d). A failed
+# extraction never publishes a partial brief or reuses cached plan content.
+if [[ "$plan" -ef "$out" || -L "$out" || ( -e "$out" && ! -f "$out" ) ]]; then
+  echo "expected a regular output file distinct from the plan: $out" >&2
+  exit 2
+fi
+dir=$(dirname -- "$out")
+case "$dir" in -*) dir="./$dir" ;; esac
+tmpout=$(mktemp "$dir/.task-brief.XXXXXX")
+trap 'rm -f -- "$tmpout"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-if [ ! -s "$out" ]; then
-  echo "task ${n} not found in ${plan} (no heading matching 'Task ${n}')" >&2
+# Read a single snapshot. Fenced Markdown examples are literal content.
+TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
+  function stderr(msg) {
+    print msg | "cat >&2"
+  }
+
+  function fence_step(line, f, line_no,    lead, rest, flen, info) {
+    match(line, /^ */)
+    lead = RLENGTH
+    if (!f["in"]) {
+      if (lead <= 3) {
+        rest = substr(line, lead + 1)
+        if (match(rest, /^```+/)) {
+          flen = RLENGTH
+          info = substr(rest, flen + 1)
+          if (index(info, "`") == 0) {
+            f["in"] = 1
+            f["ch"] = "`"
+            f["len"] = flen
+            f["line"] = line_no
+            f["hidden"] = 0
+          }
+        } else if (match(rest, /^~~~+/)) {
+          flen = RLENGTH
+          f["in"] = 1
+          f["ch"] = "~"
+          f["len"] = flen
+          f["line"] = line_no
+          f["hidden"] = 0
+        }
+      }
+    } else if (lead <= 3) {
+      rest = substr(line, lead + 1)
+      if (f["ch"] == "`" && rest ~ /^```+[ \t]*$/) {
+        match(rest, /^```+/)
+        if (RLENGTH >= f["len"]) f["in"] = 0
+      } else if (f["ch"] == "~" && rest ~ /^~~~+[ \t]*$/) {
+        match(rest, /^~~~+/)
+        if (RLENGTH >= f["len"]) f["in"] = 0
+      }
+    }
+    if (f["in"] && line ~ /^#+[ \t]+Task[ \t]/) {
+      f["hidden"] = 1
+    }
+  }
+
+  function task_heading_id(line,    id) {
+    if (line !~ /^#+[ \t]+Task[ \t]/) return ""
+    id = line
+    sub(/^#+[ \t]+Task[ \t]+/, "", id)
+    if (match(id, /^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*/) && substr(id, 1, RLENGTH) ~ /[0-9]/) {
+      return substr(id, 1, RLENGTH)
+    }
+    return ""
+  }
+
+  function emit_preamble(    s, e, i) {
+    s = 1
+    while (s <= pre_len && pre[s] ~ /^[ \t]*$/) s++
+    e = pre_len
+    while (e >= s && (pre[e] ~ /^[ \t]*$/ || pre[e] ~ /^---[ \t]*$/)) e--
+    if (s <= e) {
+      print "> **From the plan header.** Its Global Constraints bind this task. The"
+      print "> assignment is Task " n " below the divider."
+      print ""
+      for (i = s; i <= e; i++) print pre[i]
+      print ""
+      print "---"
+      print ""
+    }
+  }
+
+  {
+    sub(/\r$/, "")
+    fence_step($0, fence, NR)
+    if (!fence["in"]) {
+      id = task_heading_id($0)
+      if (id != "") {
+        header_done = seen_task = 1
+        stopped_at_footer = 0
+        match($0, /^#+/)
+        depth = RLENGTH
+        # Keep deeper subtasks such as Task 2a and Task 2.1 with Task 2.
+        nested = active && depth > level && index(id, n) == 1 && \
+          substr(id, length(n) + 1, 1) ~ /[A-Za-z.]/
+        if (!nested) {
+          active = ("id:" id == "id:" n)
+          if (active) {
+            if (found) {
+              stderr("task-brief: duplicate Task " n " in " ENVIRON["TASK_BRIEF_PLAN"])
+              exit 4
+            }
+            found = 1
+            level = depth
+            emit_preamble()
+          }
+        }
+      } else if (active && /^#+[ \t]+[^ \t]/) {
+        match($0, /^#+/)
+        if (RLENGTH <= level) {
+          stderr("task-brief: Task " n " ends before " $0 ". Plan-level follow-up work belongs in no brief.")
+          stopped_at_footer = 1
+          active = 0
+        }
+      }
+    }
+
+    if (!seen_task && !fence["in"] && /^#+[ \t]+[^ \t]+[ \t]+[A-Za-z0-9.]*[0-9]/ && shaped < 5)
+      headings[++shaped] = $0
+    if (!header_done) {
+      # A phase introduction and controller-only instructions are local
+      # to their audience. Neither belongs in every worker brief.
+      if (!fence["in"] && /^#+[ \t]+(Chunk|Phase|Wave|Stage|Part|Milestone|Batch|Group)([ \t]+[0-9IVXivxA-Za-z]+|[ \t]*(:|—|–|-))/) {
+        header_done = 1
+        next
+      }
+      if (!fence["in"] && /^>[ \t]*\*\*For agentic workers:\*\*/) worker_quote = 1
+      if (worker_quote && /^>/) next
+      worker_quote = 0
+      pre[++pre_len] = $0
+    }
+    if (active) print
+  }
+  END {
+    if (fence["in"] && (active || stopped_at_footer || !found)) {
+      where = "the code fence at line " fence["line"] " never closes"
+      if (fence["hidden"]) {
+        stderr("task-brief: " where " and hides a task heading")
+        if (found) exit 4
+      } else if (active) stderr("task-brief: warning: " where)
+    } else if (!seen_task && shaped) {
+      stderr("task-brief: use the English word \"Task\" in task headings. Found:")
+      for (i = 1; i <= shaped; i++) stderr("  " headings[i])
+    }
+  }
+' < "$plan" > "$tmpout"
+
+if [ ! -s "$tmpout" ]; then
+  echo "task $n not found in $plan (no heading matching 'Task $n')" >&2
   exit 3
 fi
 
-echo "wrote ${out}: $(wc -l < "$out" | tr -d ' ') lines"
+lines=$(wc -l < "$tmpout" | tr -d ' ')
+mv -f -- "$tmpout" "$out"
+trap - EXIT
+echo "wrote $out: $lines lines"
