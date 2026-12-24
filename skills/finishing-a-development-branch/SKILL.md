@@ -9,7 +9,7 @@ Complete the requested delivery, integration, retention, or worktree cleanup usi
 
 ## 1. Select the Path and Verify Relevant Evidence
 
-Match the path and verification to what the user requested:
+When tests change, [review them before committing](../test-driven-development/SKILL.md#4-choose-what-to-keep-before-commit). Before direct delivery, merge or PR, [check the combined change](../verification-before-completion/SKILL.md#review-test-coverage-across-the-change) against the starting revision or target branch. One review covers both when the changes are identical.
 
 | Requested Action | Verification Before Acting | Operation |
 | --- | --- | --- |

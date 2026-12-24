@@ -1,46 +1,38 @@
 ---
 name: test-driven-development
-description: Use for applicable feature and bugfix behavior tests; use baseline/candidate evidence for behavior-preserving refactors. Choose checks by observable impact, not file type.
+description: Use when testing a feature or bug fix, checking a behavior-preserving refactor, or deciding which development checks to keep before committing.
 ---
 
 # Test-Driven Development
 
-Protect the behavior the user needs at its nearest stable interface. For features and bugfixes that can be tested reliably, observe the missing or failing behavior first, implement the change, and verify that the test passes.
+Protect the behavior the user needs at its nearest stable interface. First show that the check detects the failure. Decide what deserves ongoing maintenance once you understand the fix.
 
 ## 1. Choose the Verification Path
 
-Match the check to what actually changed:
-- **Changed behavior**: Add or extend a focused regression test in the owning suite, observe the expected failure on the baseline, implement the change, and confirm the test passes.
-- **Behavior-preserving refactor**: Compare baseline and candidate runs on the existing test suite so behavior equivalence is verified directly.
-- **Documentation, prose, or formatting**: Check rendering, links, or formatting directly.
-- **Configuration**: Verify runtime behavior when the config alters execution; run parser or schema validation when it updates metadata.
-- **Agent instructions and skills**: Evaluate through structural checks, link validation, or realistic task scenarios (`writing-skills`).
+| Change | How to verify it |
+| --- | --- |
+| Feature or bug fix | Add or extend a focused case for a stable requirement. While exploring a failure, start with a temporary reproducer. |
+| Behavior-preserving refactor | Compare baseline and candidate runs of the same relevant tests. |
+| Documentation or formatting | Check rendering, links or formatting directly. |
+| Configuration | Exercise the affected runtime behavior. Use parser or schema checks for metadata. |
+| Agent instructions and skills | Use structural checks, link validation or realistic scenarios from `writing-skills`. |
 
-When external services or heavy dependencies are involved, use a controlled test double or focused integration check and note any environment conditions alongside the result. For boundary selection and test maintenance, see [writing-good-tests.md](writing-good-tests.md).
+When external services or heavy dependencies are involved, use a controlled test double or focused integration check and note any environment conditions alongside the result.
 
 ## 2. Establish Sensitivity (RED)
 
-Write the test around the requested behavior and interface rather than internal implementation details. Run the focused test to confirm it fails for the expected functional reason (or, if the code change was already drafted, verify against the prior revision or a targeted check that the test catches the regression).
+For a feature or bug fix, exercise the requested behavior before implementing the change. Confirm the check fails for the expected reason. If the change is already drafted, run the check against the prior revision or reproduce the regression in an isolated copy.
 
 ## 3. Implement and Verify (GREEN & Refactor)
 
-Implement the smallest coherent change that satisfies the requirement, following existing codebase conventions. Run the focused test and related suite to confirm everything passes, and fold any useful diagnostic checks into the test suite while removing temporary probes.
+Implement the smallest coherent change that satisfies the requirement. Run the focused check and related suite, then rerun affected checks after refactoring.
 
-Example of a behavior-focused test covering both the return value and retry limit:
+## 4. Choose What to Keep Before Commit
 
-```typescript
-test('returns the successful result after two transient failures', async () => {
-  let attempts = 0;
-  const result = await retryOperation(async () => {
-    attempts++;
-    if (attempts < 3) throw new Error('temporary');
-    return 'success';
-  });
-  expect(result).toBe('success');
-  expect(attempts).toBe(3);
-});
-```
+Review the changes and new files you intend to commit. Follow the project's testing requirements and keep the simplest check that catches each important failure. Combine duplicates, leave one-off diagnostics out of the commit, and [place recurring checks](writing-good-tests.md#test-portfolio-maintenance) where maintainers can run them.
 
-## 4. Report Evidence
+For example, a network trace may reveal that a client stops after two transient failures. Reproduce the premature stop with a controlled transport. After the fix, keep a case in the retry suite that verifies success on the third attempt. The trace served its purpose during diagnosis.
+
+## 5. Report Evidence
 
 State what the check demonstrated and where its coverage ends. Keep reproducible commands with the relevant test or project notes when useful.

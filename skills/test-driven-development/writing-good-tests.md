@@ -1,7 +1,6 @@
 # Writing Good Tests
 
-**Load this reference when:** writing or changing tests, adding mocks, or
-adding cleanup/helper methods for tests.
+**Load this reference when** writing tests, choosing doubles or deciding which checks to keep.
 
 ## Overview
 
@@ -159,23 +158,25 @@ BEFORE adding a mock or test helper:
 
 ## Test Portfolio Maintenance
 
-- Extend the nearest owning suite or table before creating a new test file.
-- Consolidate cases with the same behavior, setup, and failure reason.
-- Remove one-off probes before commit; keep characterization tests only for
-  behavior the project relies on.
-- When removing redundancy, confirm that the remaining suite covers the same
-  contract and failure mode. Targeted mutation reasoning can help, but routine
-  cleanup does not require exhaustive mutation proof.
+Ask what a future change could break and how the next maintainer would find out.
 
-## Tests Ship With the Implementation
+| Purpose | Where the check belongs |
+| --- | --- |
+| Diagnose a failure or explore an assumption | Use a temporary workspace. Keep a versioned reproduction in project notes only when someone will need to repeat it. |
+| Protect a supported behavior | Extend the nearest suite or case table. Share setup across cases and keep distinct failure modes visible. |
+| Verify a real installation, device or service | Use the project's integration or acceptance workflow. For manual checks, record who runs them, when, and how to reproduce the result. |
 
-For behavior changes, the TDD cycle — failing test, minimal implementation,
-refactor — establishes evidence for the implementation. For
-behavior-preserving refactors, use baseline/candidate checks instead of
-manufacturing a failure. Overall task completion may require other applicable
-review, integration, or release checks. Ship the tests the behavior needs and
-only those: trivial code and human prose alone need no test, and a test written
-only to satisfy process costs maintenance forever.
+Before retiring a costly fixture, identify any failure only it can detect.
+Try a smaller case at the same boundary. If the risk still matters, keep the
+working check until its replacement detects the failure. A private script
+can support local verification. Upstream maintainers need a check they can
+run or an explicit account of the remaining gap.
+
+For example, a successful build with one MPI installation tells you little
+about mixed installations. Start with a working setup, switch only the Fortran
+compiler wrapper to another installation, and verify that setup rejects it.
+Reuse existing wrapper fixtures where possible. Keep hardware tests for
+questions that require real devices.
 
 ## Mutation Reasoning
 

@@ -5,28 +5,24 @@ description: Use when accepting delegated work, preparing integration, or judgin
 
 # Verification Before Completion
 
-Ground every completion claim in direct, current evidence.
+First check which question the result answers and which version of the materials it used. The recipient decides whether the work meets the goal. A monitor can confirm that a job ended.
 
-## 1. Match the Claim to Evidence
+## Match the claim to evidence
 
-Verify that the command output, exit status, and produced artifacts cover the claimed requirement on the **current work state** (including staged, unstaged, and untracked changes):
+| Claim | What to check |
+| --- | --- |
+| An investigation supports a conclusion | Trace the decisive finding to the primary source and check its scope. |
+| A revision preserves meaning | Compare the original and revised claims against the evidence, including conditions and citations. |
+| An implementation meets requirements | Inspect the actual changes and exercise the affected behavior against the requirements. |
+| A bug is fixed | Reproduce the original symptom, then verify the fix and regression check. |
+| Tests pass or a build succeeds | Check the command, scope, exit status and output. Inspect the resulting build artifact. |
 
-| Claim | Minimum Sufficient Evidence |
-| :--- | :--- |
-| **Tests pass** | Test output showing 0 failures on the relevant scope |
-| **Build succeeds** | Clean build output and resulting artifact |
-| **Bug fixed** | Original symptom resolved and regression check passing |
-| **Requirements met** | Inspected behavior and artifacts matching the specification |
-| **Delegated work complete** | Coordinator inspection of the actual diff and raw verification output |
+Use the narrowest check that supports the claim. Include staged, unstaged and untracked changes. Reuse results while inputs, implementation and environment still match. Recheck affected or uncertain parts.
 
-- **Proportionality & Reuse**: Use the narrowest check that proves the claim. Reuse valid evidence when the underlying code, inputs, and environment have not changed; run targeted checks for modified or doubtful areas.
-- **Contextual Conditions**: When a check covers local unit/integration behavior rather than full platform operation or external data, state that condition alongside the corresponding result.
+## Review test coverage across the change
 
-## 2. Outcome-First Delivery
+When tests change, the author or coordinator reviews the combined diff against the delivery baseline. Look for duplicate fixtures across contributions and tests for requirements that were dropped. After consolidation, rerun affected checks. Where coverage is uncertain, replay the original failure against the retained test. Distinguish checks run by CI from manual verification and flag any important gap.
 
-Report the completed outcome and key evidence directly, closing naturally once the goal is met:
+## Report the outcome
 
-- Lead with what was delivered or fixed and its current usable state.
-- Cite the key verification results and modified files or artifact paths.
-- State any condition that affects usage or requires a user decision right next to the relevant result, without padding simple deliveries with empty limitation or next-step sections.
-- When verification fails or a blocker remains, state the actual status, the specific failure evidence, and the concrete next action.
+Lead with what the user can use, the decisive evidence and where to find it. State limits alongside the result they qualify. If a check fails, identify the failure, its impact and the next action.

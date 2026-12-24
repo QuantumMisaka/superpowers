@@ -17,6 +17,8 @@ description: 需要选择实施路径、组织分工或复盘时使用。简单�
 
 先查在途工作。获准委派且分工收益足够时，[按成果选择角色](references/role-selection.md)。并行前用 `dispatching-parallel-agents` 核对共享资源，多包交接与返修用 `subagent-driven-development`。主代理负责整合与验收。
 
+跨会话交接时，写清谁在等哪份材料、哪一版，什么变化会影响下一步。复核人沿用原件的出处和版本。项目已有回报渠道时原位更新。
+
 根因不明用 `systematic-debugging`，行为变更与重构参考 `test-driven-development`。改执行路径就运行该路径，改展示文案就检查展示效果。复杂验收查 `verification-before-completion`。
 
 先报结果，附关键证据和影响使用的限制。用户要求复盘或同类问题反复出现时查[复盘指南](references/retrospective.md)与[行为案例](references/behavior-failure-modes.md)。
