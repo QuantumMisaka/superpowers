@@ -84,6 +84,45 @@ class WorkspaceTests(unittest.TestCase):
             for label in ("literal", "example", "indented"):
                 self.assertEqual(links[label], "sample.csv")
 
+    def test_brief_rebases_only_anchors_outside_the_brief(self):
+        docs = self.repo / "docs" / "release #2"
+        docs.mkdir(parents=True)
+        plan = docs / "plan v1.md"
+        plan.write_text(
+            "# Plan\n\n"
+            "See [Self](#task-1-export), [Other](#task-2-import), "
+            "[Overall](#overall-check), and `[Code](#task-2-import)`.\n\n"
+            "### Task 1: Export\n"
+            "Check [Local](#local-notes) and [Ref](#task-2-import).\n"
+            "#### Local Notes\n"
+            "~~~md\n[Fenced](#task-2-import)\n~~~\n\n    [Indented](#task-2-import)\n\n"
+            "### Task 2: Import\n"
+            "Later step.\n\n"
+            "## Overall Check\n"
+            "Final check.\n"
+        )
+        default = Path(self.prepare(plan)) / "task-1-brief.md"
+        custom = self.repo / "handover.md"
+        same_dir = docs / "brief.md"
+        self.invoke("task-brief", plan, "1", custom)
+        self.invoke("task-brief", plan, "1", same_dir)
+        for brief in (default, custom, same_dir):
+            text = brief.read_text()
+            links = dict(re.findall(r"\[(\w+)\]\(([^)]+)\)", text))
+            self.assertEqual(links["Self"], "#task-1-export")
+            self.assertEqual(links["Local"], "#local-notes")
+            for label, fragment in (
+                ("Other", "#task-2-import"),
+                ("Overall", "#overall-check"),
+                ("Ref", "#task-2-import"),
+            ):
+                href, got_fragment = links[label].split("#", 1)
+                self.assertEqual(f"#{got_fragment}", fragment)
+                self.assertNotRegex(href, r"^/|\s")
+                self.assertTrue((brief.parent / unquote(href)).samefile(plan))
+            for label in ("Code", "Fenced", "Indented"):
+                self.assertEqual(links[label], "#task-2-import")
+
     def test_blocked_root(self):
         (self.repo / "plan.md").touch()
         (self.repo / ".superpowers").touch()

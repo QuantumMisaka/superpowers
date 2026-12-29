@@ -53,20 +53,60 @@ TASK_BRIEF_PLAN="$plan" PLAN_DIR="$plan_dir" BRIEF_DIR="$brief_dir" awk -v n="$n
 
   # Only encode the new directory prefix. Leave the original URL, title,
   # percent escapes, query and fragment intact.
+  function encode_path(s) {
+    gsub(/%/, "%25", s)
+    gsub(/ /, "%20", s)
+    gsub(/#/, "%23", s)
+    gsub(/[?]/, "%3F", s)
+    gsub(/\(/, "%28", s)
+    gsub(/\)/, "%29", s)
+    gsub(/</, "%3C", s)
+    gsub(/>/, "%3E", s)
+    return s
+  }
+
   BEGIN {
     p = split(ENVIRON["PLAN_DIR"], src, "/")
     b = split(ENVIRON["BRIEF_DIR"], dst, "/")
     for (i = 1; i <= p && i <= b && src[i] == dst[i]; i++) {}
     for (j = i; j <= b; j++) if (dst[j] != "") base = base "../"
     for (j = i; j <= p; j++) if (src[j] != "") base = base src[j] "/"
-    gsub(/%/, "%25", base)
-    gsub(/ /, "%20", base)
-    gsub(/#/, "%23", base)
-    gsub(/[?]/, "%3F", base)
-    gsub(/\(/, "%28", base)
-    gsub(/\)/, "%29", base)
-    gsub(/</, "%3C", base)
-    gsub(/>/, "%3E", base)
+    base = encode_path(base)
+    plan_name = ENVIRON["TASK_BRIEF_PLAN"]
+    sub(/^.*\//, "", plan_name)
+    plan_ref = base encode_path(plan_name)
+  }
+
+  function heading_slug(line,    s) {
+    s = line
+    sub(/^#+[ \t]+/, "", s)
+    sub(/[ \t]+#+[ \t]*$/, "", s)
+    gsub(/`/, "", s)
+    s = tolower(s)
+    gsub(/[!"#$%&()*+,.\/:;<=>?@\[\]\\^`{|}~\047]/, "", s)
+    gsub(/[ \t]+/, "-", s)
+    gsub(/^-+|-+$/, "", s)
+    return s
+  }
+
+  function record_brief_anchor(line,    s, key) {
+    if (line !~ /^#+[ \t]+[^ \t]/) return
+    s = heading_slug(line)
+    if (s == "") return
+    if (!(s in seen_slug)) {
+      seen_slug[s] = 0
+      key = s
+    } else {
+      seen_slug[s]++
+      key = s "-" seen_slug[s]
+    }
+    brief_anchors[key] = 1
+  }
+
+  function emit_line(s, in_fence) {
+    out_lines[++out_n] = s
+    out_in_fence[out_n] = in_fence
+    if (!in_fence) record_brief_anchor(s)
   }
 
   # Inline links, images and reference definitions in the extracted text.
@@ -82,6 +122,31 @@ TASK_BRIEF_PLAN="$plan" PLAN_DIR="$plan_dir" BRIEF_DIR="$brief_dir" awk -v n="$n
         else if (token == code) code = ""
       } else if (!code && line !~ /^($|[\/)#?> \t]|[A-Za-z][A-Za-z0-9+.-]*:)/) {
         result = result base
+      }
+    }
+    return result line
+  }
+
+  # Redirect same-document #anchors that do not exist in the emitted brief back
+  # to the source plan, keeping anchors that resolve inside the brief local.
+  function rebase_anchors(line,    result, token, code, frag, key) {
+    if (!index(line, "#") || !index(line, "]") || line ~ /^(    |\t)/) return line
+    while (match(line, /`+|\]\([ \t]*<?|^ ? ? ?\[[^]]+\]:[ \t]*<?/)) {
+      token = substr(line, RSTART, RLENGTH)
+      result = result substr(line, 1, RSTART + RLENGTH - 1)
+      line = substr(line, RSTART + RLENGTH)
+      if (substr(token, 1, 1) == "`") {
+        if (!code) code = token
+        else if (token == code) code = ""
+      } else if (!code && substr(line, 1, 1) == "#") {
+        match(line, /^#[^ \t)>]+/)
+        if (RLENGTH > 1) {
+          frag = substr(line, 2, RLENGTH - 1)
+          key = tolower(frag)
+          if (!(key in brief_anchors)) {
+            result = result plan_ref
+          }
+        }
       }
     }
     return result line
@@ -143,13 +208,13 @@ TASK_BRIEF_PLAN="$plan" PLAN_DIR="$plan_dir" BRIEF_DIR="$brief_dir" awk -v n="$n
     e = pre_len
     while (e >= s && (pre[e] ~ /^[ \t]*$/ || pre[e] ~ /^---[ \t]*$/)) e--
     if (s <= e) {
-      print "> **From the plan header.** Its Global Constraints bind this task. The"
-      print "> assignment is Task " n " below the divider."
-      print ""
-      for (i = s; i <= e; i++) print pre[i]
-      print ""
-      print "---"
-      print ""
+      emit_line("> **From the plan header.** Its Global Constraints bind this task. The", 0)
+      emit_line("> assignment is Task " n " below the divider.", 0)
+      emit_line("", 0)
+      for (i = s; i <= e; i++) emit_line(pre[i], pre_fence[i])
+      emit_line("", 0)
+      emit_line("---", 0)
+      emit_line("", 0)
     }
   }
 
@@ -202,8 +267,9 @@ TASK_BRIEF_PLAN="$plan" PLAN_DIR="$plan_dir" BRIEF_DIR="$brief_dir" awk -v n="$n
       if (worker_quote && /^>/) next
       worker_quote = 0
       pre[++pre_len] = $0
+      pre_fence[pre_len] = (fence["in"] ? 1 : 0)
     }
-    if (active) print
+    if (active) emit_line($0, fence["in"] ? 1 : 0)
   }
   END {
     if (fence["in"] && (active || stopped_at_footer || !found)) {
@@ -215,6 +281,10 @@ TASK_BRIEF_PLAN="$plan" PLAN_DIR="$plan_dir" BRIEF_DIR="$brief_dir" awk -v n="$n
     } else if (!seen_task && shaped) {
       stderr("task-brief: use the English word \"Task\" in task headings. Found:")
       for (i = 1; i <= shaped; i++) stderr("  " headings[i])
+    }
+    for (k = 1; k <= out_n; k++) {
+      if (out_in_fence[k]) print out_lines[k]
+      else print rebase_anchors(out_lines[k])
     }
   }
 ' < "$plan" > "$tmpout"
