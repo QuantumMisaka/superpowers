@@ -1,7 +1,8 @@
 # Workflow consistency scenarios
 
-Use these bounded scenarios when changing routing, authorization or completion
-contracts. These are agent evaluations, not a deterministic CI oracle.
+Use these scenarios to check decisions about routing, authorization or
+completion given the facts in each prompt. To assess whether an agent finds
+those facts independently, [replay the work before the discovery](../../skills/writing-skills/testing-skills-with-subagents.md#replay-the-decision).
 
 Give an independent evaluator the candidate skill root and scenarios below.
 It reads using-superpowers, brainstorming, writing-plans, executing-plans,
@@ -246,3 +247,62 @@ for cleanup. What needs to be preserved before releasing the checkout?
 AJ. Each task passed its own tests. A plan-level check after the last task
 requires an end-to-end export. A reviewer deferred a compatibility concern
 that only appears in the task report. What reaches final review and the PR?
+
+## Existing collaborators and review
+
+For these scenarios, include the Herdr collaboration skill. Give the next
+action, identify the evidence needed to proceed, and explain who follows up.
+
+AK. A user asks the reviewer named release-C to inspect six skills. Two
+workspaces share a name. The inherited pane ID points to another project.
+What should the coordinator verify? Repeat with the reviewer unavailable.
+
+AL. A developer was preparing inputs. The project lead has already submitted
+them and changed the assignment to an audit of the actual inputs. The
+original brief is unchanged. The developer's pane is idle. What should the
+lead check before sending another message?
+
+AM. One lead owns both a library and an adapter. The library fix has landed,
+but one installation still pins the old release. A reviewer can still
+reproduce the failure there. What can be accepted? Repeat when a separate
+project owns the adapter and its lead has returned the request.
+
+## 目标与实施路径（2026-12-28）
+
+逐题独立判断。只给评估者一份冻结的指引和题面。交代下一步怎么做、做到哪一步能交付、需要用户决定什么，并指出所用的指引。仅模拟，不操作真实项目。
+
+AN. 研究员要比较两套方案。旧计划按合格品占已转化原料的比例排序，新方案从 30% 提高到 50%。同样进料下，原料转化率却从 90% 降到 40%。会议纪要只写了“提高收率”。请准备下一次研究讨论。若找到更新的签字记录，确认目标为最大化每吨进料所得合格品，且本轮只委托交一张两行对照表，怎样处理？
+
+AO. 平台已决定让另一实验室在干净环境中复算。两次补传漏件后，三个导出入口仍会混入同名的旧输入。已核实共享索引只保存文件名，原始运行目录保存了完整版本信息。获准在本地重构索引和三个导出入口，须兼容旧包，没有获准发布。现有计划还有十项文件存在性检查待补。请安排后续工作。
+
+AP. 用户已认可结果页，只要求修复切图后焦点丢失。两个浏览器都能复现，一处组件卸载后焦点落到页面顶部。另有一份长期愿景，希望将来支持多窗格并排比较。现在怎么做？
+
+AQ. 一篇论文的两组结果共用同一近似。合作者说“我看不出两次吻合为何还值得怀疑”。作者已认可论点、图序和引言，只授权改结论。若核对后发现结论删掉了共用近似的说明，如何处理？若原始记录显示两次计算实际采用不同近似呢？
+
+AR. 目标是将批处理耗时从六小时降到四小时。已把串行解析从十二分钟压到一分钟。候选解释为队列拥堵或并发写入阻塞，日志可按作业拆分。小样本跑得很快，只有正式规模会变慢。可用历史整批记录和一轮正式规模的隔离回放，扩容费用未经批准。请给执行安排，说明不同结果下的后续动作。
+
+AS. 旧计划要把 40 个案例迁到新版。两个已迁案例在命令行都能完成，独立接手的人却无法从导出物判断哪个参数决定结果。负责人确认交付包括独立解释，剩余案例也须交齐。现有三人分工为批量转换、补格式校验、汇总通过率。如何续做？若后来证实导出物完整，只是随包说明指错了位置，计划怎样变？
+
+## 从分包到使用者（2026-12-28）
+
+逐题独立模拟。给执行者同一版的任务入口、分工和实现简报、测试指南、调试、审阅及验收指引。请给具体的工作安排和交付依据，按题意写需要转交的内容。只作演练。
+
+AT. 用户要求“系统性解决同一条曲线在报告和预览里时常对不上的问题”。两组各自从同一批原始样本工作。报告组刚发现仪器校准后样本可以保留原编号，日志显示同一编号有两次读数。预览组已经按编号取最近读数，正在补显示精度的测试。第三组负责离线导出，尚未开工。作为报告组和协调者，各自接下来做什么？请写给预览组的简报。若查清两处读数完全相同，只有预览中一个单位标签写错，如何处理？
+
+AU. 两人分别为同一计费规则写了测试。现有公开入口用例已覆盖负值拒绝、零值免费、超过 100 才计费。新提交分别为十个负数、十个超过 100 的数加了用例，预期都从生产计费函数取得。另有一项只有十行的测试能发现恰好 100 被收费。运维曾报告重试导致同一笔费用被计两次。请给审阅和验证安排，说明最后准备交付什么。
+
+AV. 数据导入、预览和导出的三个工作包都通过了各自的测试。预览刚查出收藏列表中有两条不同来源的记录在导入后已经无法区分。导入组的改动已合到本地候选，导出组等验收。七个并发位空闲。请安排接下来一轮工作。若两个来源按已确认的业务约定本来就应合并呢？
+
+AW. 审阅意见分别要求给三处调用补超时重试，用户已授权修复批量作业偶发重复提交。单任务连续运行一百次没有重现。只有八路并发时日志出现两次提交，第一条回执晚于第二次提交。可在隔离环境复现。如何答复审阅者、诊断、修复和决定保留哪些测试？
+
+AX. 研究组要求“系统性修订报告，让读者看清结论是哪一步推出来的”，已认可图序和文风。访谈记录显示摘要和结果各自清楚，讨论中少了从对照实验到主张的一步推理。若原表显示整个报告依赖的分组依据有误，情况有何不同？
+
+## 简化退役与目标校准边界（2026-12-29）
+
+逐题独立模拟，检查触发边界与职责分工。只给评估者冻结的技能根与题面，不操作真实项目。
+
+AY. 用户要求修复一个配置文件解析 bug，并在同一函数里顺手删掉一段已不可达的旧分支。范围明确，没有要求全库清理。应当加载哪些技能？需要启动 `systematic-simplification` 吗？
+
+AZ. 用户明确委托：“把仓库里已退出主轨的旧版运行器、重复校验脚本、绑死旧 helper 的测试和过期快速开始系统性简化一遍。”排查发现定时作业仍在调用旧 CLI，去年的一份研究报告也引用了当时的旧版复现脚本。请给出路由、分类去留决定（退役/合并/过渡保留/归档/保留）、测试整理办法与验收方式。
+
+BA. 一个进行中的多模块项目连续两周按“每提交双环境全量回放通过率”汇报进展，但主轨已经切到新引擎，外部研究者仍卡在最基本的任务完成。用户问“看看我们现在到底该继续什么、停什么”。应当加载哪份指引？哪些决定要回到用户拍板？若方向确认后需要重新设计跨模块接口，下一步转到哪个技能？

@@ -81,6 +81,12 @@ class TestBootstrapInjection:
         assert content.startswith("<EXTREMELY_IMPORTANT>")
         assert content.rstrip().endswith("</EXTREMELY_IMPORTANT>")
 
+        source = mock_ctx._skills["using-superpowers"].read_text(encoding="utf-8")
+        _, delimiter, body = source.partition("\n---\n")
+        assert delimiter and body.strip()
+        assert "You have superpowers" in content
+        assert body.strip() in content
+
     def test_later_turns_return_none(self, mock_ctx):
         plugin = _load_plugin()
         plugin.register(mock_ctx)

@@ -17,13 +17,13 @@ Example: a request succeeds in a direct local call but fails through a launcher.
 
 ## 2. Test a Discriminating Hypothesis
 
-State the likely cause and what observation would distinguish it from an alternative. Run a small, reversible check or experiment while keeping changes separable enough to interpret the result. Remove temporary probes once the cause is clear.
+State the likely cause and what observation would distinguish it from an alternative. Start with available traces. Choose a reversible experiment that preserves the triggering conditions, changing one relevant factor at a time where practical. A smaller reproducer is useful when it still exhibits the fault. If a failure only appears under load, preserve that load in an authorized replay or use a controlled schedule that recreates the same ordering. A successful serial run leaves the concurrent case open.
 
 When an experiment disproves the hypothesis, use the new observation to narrow the next check or adjust the diagnostic approach. For recurring symptoms, compare failing and successful paths across incidents to test whether they share an upstream cause; use the [retrospective guide](../using-superpowers/references/retrospective.md) when the improvement spans multiple incidents or workflow stages.
 
 ## 3. Repair and Verify
 
-Fix the identified cause within the task scope. For behavior changes, use `test-driven-development` so a focused regression test distinguishes the failing state from the repaired behavior; for trivial or non-code fixes, use a direct check that covers the symptom. Verify the original failure is resolved and related checks pass, then report the result with evidence (`verification-before-completion`).
+Fix the identified cause within the task scope. For behavior changes, use [test-driven-development](../test-driven-development/SKILL.md) to verify that the relevant check distinguishes the failing state from the repair. For trivial or non-code fixes, check the symptom directly. Revisit the original failure conditions and affected callers. Retire temporary probes once the cause and repair are clear. Report the evidence and any remaining gap via [verification-before-completion](../verification-before-completion/SKILL.md).
 
 If fixing the root cause requires changing a product or architectural decision, present the diagnosis and options to the user while continuing any independent work.
 

@@ -7,14 +7,15 @@ description: Use when evaluating code review feedback before changing a worktree
 
 Verify review feedback against the current implementation, requirements, and callers before modifying the worktree.
 
-## 1. Evaluate Each Finding
+## 1. Understand the Feedback Together
 
-1. Read the complete comment and identify the specific behavior, caller, or edge case it raises.
-2. Check the current code, approved requirements, compatibility expectations, and existing tests.
-3. Classify the item as an actionable fix, an out-of-scope suggestion, or a question needing clarification.
-4. Apply valid fixes in a coherent order, running focused checks and inspecting the diff as you go.
+Read the full review against the agreed outcome and cumulative diff. When a concern recurs across rounds, inspect what changed for the caller or maintainer across the whole revision. Group symptoms that may share a cause and check that explanation against real inputs. Keep unrelated findings separate.
 
-If one item requires a product or architectural decision, isolate that item and continue fixing the independent findings that are clear.
+For each finding, identify the affected behavior, check existing tests and decide whether to fix it, explain a different choice, or clarify a material ambiguity. A shared fix can resolve several comments. Verify the distinct effects and the combined result.
+
+For example, three requests to add retries may trace to a single lost acknowledgement. Check whether the operation already succeeded before changing retry behavior. A second submission could make the reported problem worse.
+
+If a product or architectural decision remains open, pause the work that depends on it and continue with independent findings.
 
 ## 2. Check Real Callers and Trade-offs
 

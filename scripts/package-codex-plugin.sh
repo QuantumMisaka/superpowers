@@ -261,6 +261,8 @@ OUTPUT="$(cd "$(dirname "$OUTPUT")" && pwd)/$(basename "$OUTPUT")"
 missing_metadata=0
 while IFS= read -r skill_dir; do
   skill_name="${skill_dir##*/}"
+  # Fork-only skills can supply their own metadata in the archived source.
+  if [[ -f "$skill_dir/agents/openai.yaml" ]]; then continue; fi
   metadata_file="$METADATA_ROOT/skills/$skill_name/agents/openai.yaml"
 
   if [[ ! -f "$metadata_file" ]]; then

@@ -1,36 +1,55 @@
 ---
 name: writing-plans
-description: Use when a settled requirement needs a multi-step implementation plan with dependencies, coordination, or reviewable completion criteria.
+description: 方向已定，需要统筹多步实施、关键试验、依赖顺序、多人交接或整体验收时使用。也适用于新证据使现有计划需要调整的情形。
 ---
 
-# Writing Plans
+# 编写执行计划（Writing Plans）
 
-Use for complex work that benefits from structured sequencing, dependency coordination, or clear handoff deliverables. If an existing plan covers the scope, reuse and update it directly.
+让接手者知道先攻克哪道难题、结果怎样影响下一步、最后怎样证明整件事做成了。已有计划就原位更新，普通实施选择留给执行者。
 
-Write clear guidance so a capable engineer or agent can execute without guessing product or architectural decisions, while leaving ordinary implementation choices to the executor.
+## 1. 从交付结果倒推
 
-## 1. Ground the Plan
+从用户要求或已确认的设计出发，核对当前产物和实际使用情况。在计划开头讲清最终用途、本轮交付、当前差距和选定的做法，链接关键依据。把贯穿全程的约束、授权和要保住的能力放在一起。已有结果能复用到哪一步，取决于输入、版本和使用条件是否仍相符。
 
-Save plans as Markdown under `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md` (or the project's established path):
-- Make the **goal, requirement source, technical approach, and verification strategy** immediately clear.
-- Link to the governing spec or user requirement rather than duplicating its prose; note any relevant scope or authorization conditions.
-- Markdown is the single editable source. For an optional HTML reading view, see the [presentation reference](../brainstorming/references/presentation.md).
+想象所有任务都已打勾，接手者仍然无法使用成果。最可能漏掉了什么？把这件事放进计划，明确谁来解决、谁能验证。若连成功的含义都还有分歧，回到 [brainstorming](../brainstorming/SKILL.md) 澄清这一项。
 
-## 2. Organize by Verifiable Outcomes
+## 2. 让关键反馈决定先后和步长
 
-Structure tasks around meaningful, independently checkable increments:
-- **Cohesive grouping**: Group changes that belong together and can be verified together; batch small, same-shape edits into a single task.
-- **Clear deliverables and dependencies**: For each task, state **what outcome it delivers, what interfaces or files it touches, how to verify it, and what downstream task it unblocks**. Specify exact paths, signatures, or values only when an external contract requires them.
-- **Proportional verification**: Separate immediate correctness checks (unit/integration tests via `test-driven-development`) from longer-running usage observations or benchmark evaluations, scheduling each according to real dependencies.
-- **Formatting**: Use checkboxes (`- [ ]`) when helpful for tracking progress. For [SDD brief extraction](../subagent-driven-development/SKILL.md), put shared constraints before the first phase or task. Give each `### Task N: Title` a unique ID and use deeper headings for its checks. A peer or higher heading ends the task. Put shared end-to-end checks under a separate heading for the coordinator.
+优先安排会改变后续投入的工作。按真实依赖排先后，明确哪些步骤可以并行，哪些必须等结果。同一计划的不同部分可以采用不同的改法。
 
-Example of a well-scoped task:
-> **Task 2: Support new input format in request validator**
-> Extend the request validator to accept the new input format and return clear errors on invalid payloads. Verify both valid and invalid cases and run the validator test suite. Unblocks Task 3 (endpoint wiring).
+- **先辨方向。** 写清哪次对照能区分候选解释，结果不同将怎样调整后续任务。用足以看见差异的规模。若只够做一次完整试验，先看已有记录能否定位原因。能就把试验留给改后验收。必须用它辨因时，交代改后效果还要怎样验证。
+- **成套改动。** 共同根因已经查明且方案已定，就安排完整修复。把必须配套的接口、实现和使用方放在同一目标下，必要时分批迁移，写清每批如何验证兼容、何时扩大或退回。首批通过后继续交齐约定范围。
+- **针对性精修。** 已验证的部分保持稳定。按具体反例安排修正，同时检查修复效果和原有长处。与此次缺陷无关的重写可以省去。
 
-## 3. Review and Execute
+按可独立验证的成果分任务。让接手者知道要交什么，涉及哪些接口、文件或材料，怎样验，结果供谁使用。合并同类小改。只有外部约定依赖特定路径、签名或取值时才固定这些细节。
 
-Verify that the plan covers the agreed goal, dependencies, and completion criteria (using [plan-document-reviewer-prompt.md](plan-document-reviewer-prompt.md) when an independent check is helpful).
+## 3. 用实际使用检验整个计划
 
-- When the scope is authorized, proceed directly to implementation (`executing-plans` for direct execution, or `subagent-driven-development` when independent work packages benefit from delegation).
-- If a key decision or external execution authorization is still needed, present the plan and ask for that specific decision.
+每项任务就近验证，行为变更可用 [test-driven-development](../test-driven-development/SKILL.md)。另给统筹者留出从原始输入到使用者取得结果的整体验收。区分即时正确性与长期效果，写清后者还要观察什么。
+
+局部通过而实际困难仍在，或同一反馈再次出现时，合看累计改动。更新计划时，既补上无人负责的关键工作，也重看旧任务还解决什么问题。保留约定交付和仍能发现独立风险的检查，合并重复工作，撤掉前提已失效的步骤。若涉及更改用户确认的验收标准，先交用户决定。
+
+下面这份简例承接[重复复制输入的设计选择](../brainstorming/SKILL.md#3-比较方案决定改到哪里)。假定已批准按版本共享输入，目标是减少用户等待，同时保住旧会话的可复现性。
+
+```markdown
+研究者要更快取回结果，也要能重开旧会话复现原结果。计时显示逐次复制占了大部分准备时间。与原流程按相同输入和负载比较整次等待，分列准备与排队。
+
+### Task 1: 让新旧会话各自读到指定版本
+在输入存储和会话加载处实现按版本复用。用同名但内容不同的两版输入并行运行新旧会话，再重开旧会话，核对两者的输入与输出。若出现串用，先修版本隔离，再接入其余入口。
+
+### Task 2: 接入其余入口
+沿用已验证的加载方式，逐一复跑各入口的首用、复用与回退场景。保留每次运行所用的输入版本和分段计时，供整体验收。
+
+## 整体验收
+统筹者用同一组任务从提交测到结果取回，并从旧会话复现原结果。若只有准备时间缩短，整程提速仍未证实。查清剩余等待发生在哪里，再决定下一步投入。
+```
+
+## 4. 交接与执行
+
+计划优先放在项目已有位置，默认用 `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md`。Markdown 是唯一可编辑源，按需用复选框跟踪，HTML 见[呈现指南](../brainstorming/references/presentation.md)。
+
+使用[工作包简报](../subagent-driven-development/SKILL.md)时，把共享约束放在首个阶段或任务之前。每个 `### Task N: Title` 编号唯一，任务内检查用更深的标题。同级或更高标题结束该任务。阶段限制随任务传递，整体验收单列给统筹者。
+
+一包的新发现改变其他包的做法时，把共同前提更新到计划头，仅影响个别任务的依据写到相应任务里。按[分包协作的约定](../subagent-driven-development/SKILL.md#3-act-on-evidence-during-the-work)更新已发简报。只看接手者收到的那一份，他能选对输入、区分真正的成败吗？
+
+交出前核对目标、依赖与完成依据，必要时参考[计划审阅说明](plan-document-reviewer-prompt.md)。只受托写计划时交付计划。已授权实施时直接用 [executing-plans](../executing-plans/SKILL.md) 执行，独立分包有益且获准委派时用 [subagent-driven-development](../subagent-driven-development/SKILL.md)。关键取舍或外部行动尚未获准，只暂停受影响的部分。

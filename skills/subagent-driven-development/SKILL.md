@@ -5,36 +5,39 @@ description: Use for an existing implementation plan when independent work packa
 
 # Subagent-Driven Development
 
-Coordinate multi-package plans by delegating independent work packages to specialized subagents, reviewing their results against requirements, and integrating the verified outcomes. Use direct execution (`executing-plans`) when tasks are tightly coupled or small enough to finish directly.
+The coordinator owns the outcome the user needs. Give each contributor enough context to recognize when a local success would still leave the user stuck. Use [direct execution](../executing-plans/SKILL.md) for tightly coupled or small tasks.
 
 ## 1. Prepare the Workspace and Packages
 
-1. Read the plan and linked design spec once, reusing existing progress records.
-2. Select the workspace via `using-git-worktrees` according to the project's collaboration mode (stay on `main` for `main`-first repos unless isolation has a concrete benefit).
-3. Group related edits into packages with independently verifiable outcomes and identify which packages must wait for others.
+1. Read the current plan, design and progress record. Trace a representative use from input to result. Where could every package pass while that use still fails?
+2. Group work by independently verifiable outcomes. Keep a shared cause together when possible. When a handoff is essential, identify who will exercise the first combined result and which work depends on it. The coordinator can run that check.
+3. Choose a workspace via [using-git-worktrees](../using-git-worktrees/SKILL.md). Follow the project's collaboration mode, staying on `main` in main-first repos unless isolation has a concrete benefit.
 
 ## 2. Dispatch Work Packages
 
-Check which packages already have results or an active owner. For remaining assignments, choose a [role by deliverable](../using-superpowers/references/role-selection.md) and supply a focused brief ([implementer-prompt.md](implementer-prompt.md)):
-- **Goal and completion criteria**: Observable behavior or artifact to deliver, plus existing verification commands.
-- **File ownership and shared state**: Separate agent contexts share the checkout and Git index. Assign disjoint file write sets when packages run concurrently, and serialize Git index, generated-file, or integration steps.
-- **Attribution baseline**: Record `BASE` before committed work, or capture pre-dispatch diffs/untracked state for dirty worktrees so package changes are cleanly attributable.
+Reuse completed work and check which packages each owner has agreed to handle. For [Herdr handoffs](../herdr-collaboration/SKILL.md), verify the recipient and confirm they have taken on the work. For unassigned packages that benefit from delegation, choose a [subagent by deliverable](../using-superpowers/references/role-selection.md). Give each implementer a [focused brief](implementer-prompt.md) covering the following points.
+
+- **Outcome.** Explain who will use this result and how. Include the relevant evidence, what must keep working and how to verify the package. Pass along any observation from another package that would change the implementation or test.
+- **Ownership.** Separate agent contexts share the checkout and Git index. Assign disjoint write sets for concurrent work. Serialize Git index, generated-file and integration steps.
+- **Attribution.** Record `BASE` before committed work, or capture pre-dispatch diffs and untracked state for dirty worktrees.
 
 For a document, give one writer ownership of the argument and voice for its genre and primary reader.
 
-If using `bash scripts/task-brief PLAN_FILE TASK_NUMBER [OUTFILE]`, verify the extracted scope and add applicable phase constraints. On failure the previous brief may still exist. Re-extract successfully or prepare a fresh brief from the current plan before dispatch.
+The [brief extractor](scripts/task-brief) (`bash scripts/task-brief PLAN_FILE TASK_NUMBER [OUTFILE]`) provides the plan header and selected task. Generate the brief where the recipient will read it. Relative Markdown links use that directory. Check the result against the latest plan and findings. Supply relevant phase constraints, dependencies and the part of overall acceptance that affects this task. On extraction failure a stale brief can remain. Re-extract successfully or prepare a fresh brief.
 
-Continue local coordination or independent work while subagents run, using the harness's event wait mechanism when idle.
+## 3. Act on Evidence During the Work
 
-## 3. Accept Results and Run Proportional Review
+When a finding changes a shared assumption, the discoverer should flag it immediately with a concrete example. The coordinator traces affected packages, revisits earlier results that relied on it and updates the plan and briefs within scope. Confirm active owners received the correction. Bring changes to agreed goals, key design choices or authority back to the user. Continue independent work and use the harness's event wait mechanism when idle.
 
-Check the returned evidence against the package criteria: sources for an investigation, or the attributable diff, outputs and artifacts for an implementation. Where an independent judgment would affect acceptance, use [requesting-code-review](../requesting-code-review/SKILL.md) with the [package review brief](task-reviewer-prompt.md).
+Suppose a report and its plot must come from the same run. Storage discovers that reruns reuse the experiment ID. Before exporters copy more plots, pass them one experiment with two different runs. Have the exporter and storage owner verify the selected run together. If the interface loses the run identity, resolve that dependency first. If only a caption is wrong, repair it locally.
 
-Return a blocking finding and its reproduction to the original implementer when available. Keep that package open while independent work continues. Use the [re-review brief](re-review-prompt.md) if a repair needs fresh judgment.
+Check sources for an investigation, or the attributable diff, outputs and artifacts for an implementation. Where independent judgment would affect acceptance, use [requesting-code-review](../requesting-code-review/SKILL.md) with the [package review brief](task-reviewer-prompt.md).
+
+Group related blocking findings by cause. Return a local defect to its original implementer when available. Coordinate a shared repair across owners. Supply a reproducer or conflicting evidence and keep affected work open until verified through its callers. Use the [re-review brief](re-review-prompt.md) if a repair needs fresh judgment.
 
 ## 4. Integrate and Finish
 
-1. Return to the original plan. Task briefs omit plan-level sections, including any closing checks. Run those checks and verify the integrated result before final review.
+1. Check the current plan against the user's agreed outcome. Run plan-level checks, including those after the last task, on the integrated result before final review. [Review the combined tests](../verification-before-completion/SKILL.md#review-test-coverage-across-the-change) for duplicated work and gaps between packages.
 2. Resolve blockers. Report the outcome, key evidence and any deferred findings that affect the user. Pass these findings to the parent agent or PR author even when they are absent from the commit history.
 3. If integration or worktree cleanup was requested, execute it via `finishing-a-development-branch`.
 

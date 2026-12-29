@@ -2,9 +2,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
+import re
 import subprocess
 import sys
 import unittest
+from urllib.parse import unquote
 
 ROOT, SCRIPTS = map(Path, sys.argv[1:])
 
@@ -52,6 +54,35 @@ class WorkspaceTests(unittest.TestCase):
         stub.chmod(0o755)
         self.env["PATH"] = f"{self.repo}{os.pathsep}{self.env['PATH']}"
         self.check_parallel()
+
+    def test_brief_opens_the_same_sources_as_the_plan(self):
+        docs = self.repo / "docs" / "release #2"
+        docs.mkdir(parents=True)
+        spec = docs.parent / "spec.md"
+        spec.write_text("# Export\n")
+        data = docs / "sample.csv"
+        data.write_text("a,b\n")
+        plan = docs / "plan.md"
+        plan.write_text(
+            "[Design](../spec.md#export) and [web](https://example.org/)\n"
+            "### Task 1: Export\n"
+            "Use [input](sample.csv) and keep `[literal](sample.csv)`.\n"
+            "~~~md\n[example](sample.csv)\n~~~\n\n    [indented](sample.csv)\n"
+        )
+        default = Path(self.prepare(plan)) / "task-1-brief.md"
+        custom = self.repo / "handover.md"
+        self.invoke("task-brief", plan, "1", custom)
+        for brief in (default, custom):
+            text = brief.read_text()
+            links = dict(re.findall(r"\[(\w+)\]\(([^)]+)\)", text))
+            self.assertTrue(links["Design"].endswith("#export"))
+            for label, source in (("Design", spec), ("input", data)):
+                href = links[label].split("#")[0]
+                self.assertNotRegex(href, r"^/|\s")
+                self.assertTrue((brief.parent / unquote(href)).samefile(source))
+            self.assertEqual(links["web"], "https://example.org/")
+            for label in ("literal", "example", "indented"):
+                self.assertEqual(links[label], "sample.csv")
 
     def test_blocked_root(self):
         (self.repo / "plan.md").touch()

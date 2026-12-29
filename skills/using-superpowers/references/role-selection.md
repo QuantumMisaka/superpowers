@@ -1,6 +1,6 @@
 # 按所需成果选择角色
 
-先查已有结果和在途任务。获准委派后，当并行能缩短等待或独立判断可能改变决定时再分工。明确的小任务直接做。
+先查现有成果、在途任务和用户指定的协作者。需要已有上下文时，回到负责这项工作的会话。Herdr 常驻成员的职责见当前项目的分工记录，跨窗格续做与审查见 [herdr-collaboration](../../herdr-collaboration/SKILL.md)。下表用于挑选临时子代理。
 
 ## 分工与验收
 
@@ -27,4 +27,4 @@
 
 按待决问题选择审阅者。已有证据足够作决定就收口。独立审查交给未参与实现的人。可并行调查，共用索引、生成文件或服务的写入要错开。多包返修见[分包实施](../../subagent-driven-development/SKILL.md)，独审见[审查说明](../../requesting-code-review/SKILL.md)。
 
-优先用已注册的[原生角色](subagent-install.md)。只有通用子代理时传入角色正文和任务，沿用当前模型。无法委派时由主代理说明并自行处理。权限与并发上限以平台为准。调用细节见 [Codex](codex-tools.md)、[OpenCode](opencode-tools.md)、[dsh](dsh-tools.md)、[Kimi Code](kimi-code-tools.md) 或 [Antigravity](antigravity-tools.md)。
+优先用已注册的[原生角色](subagent-install.md)。只有通用子代理时传入角色正文和任务，沿用当前模型。无法委派时说明原因和影响，继续能独立完成的工作。指定审查者缺席或参与过被审实现时，保留待审状态。权限与并发上限以平台为准。调用细节见 [Codex](codex-tools.md)、[OpenCode](opencode-tools.md)、[dsh](dsh-tools.md)、[Kimi Code](kimi-code-tools.md) 或 [Antigravity](antigravity-tools.md)。

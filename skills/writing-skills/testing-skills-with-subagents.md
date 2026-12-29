@@ -19,6 +19,25 @@ pressure or context only when it could change the decision. One clear scenario
 can be sufficient for a narrow reference; a high-consequence discipline may
 deserve several. Treat the result as bounded evidence, not a statistical claim.
 
+## Replay the decision
+
+What should the agent notice on its own? Reconstruct the moment before that
+discovery. Inspect the whole packet, including filenames, the plan and examples.
+Give the agent the original request, available evidence and normal tools.
+Set later diagnoses aside for scoring. Give independent reviewers the
+evidence and criteria before showing them a proposed verdict. If the task
+is to act on a known finding, pass that finding along.
+
+For example, give the agent a slow job and its logs. Does it discover where
+the time goes? Naming the bottleneck up front tests how well it fixes a
+known problem. Both are useful questions.
+
+Observe the first actions and try to use the deliverable as a recipient
+would. Quoting the rule alone shows recall. Record any help you gave and
+what changed after the hint. Reserve an unseen case for claims about
+transfer, especially one where the earlier solution would be unnecessary
+or harmful.
+
 ## Scenario record
 
 Keep each scenario self-contained and record:
@@ -28,10 +47,6 @@ Keep each scenario self-contained and record:
 3. the observed action/output and cited guidance;
 4. the baseline comparison, if run;
 5. the remaining uncertainty and the next focused check, if any.
-
-Do not seed an evaluator with the expected answer. The author may assess the
-result afterward against the user-facing outcome. Do not treat a quoted example,
-keyword count, or exact sentence as behavioral evidence.
 
 ## Iteration
 

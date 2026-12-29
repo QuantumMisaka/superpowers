@@ -43,10 +43,48 @@ trap 'rm -f -- "$tmpout"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Read a single snapshot. Fenced Markdown examples are literal content.
-TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
+# Resolve directories once. Linked files may be outputs that do not exist yet.
+plan_dir=$(CDPATH='' cd -- "$(dirname -- "$plan")" && pwd -P)
+brief_dir=$(CDPATH='' cd -- "$dir" && pwd -P)
+TASK_BRIEF_PLAN="$plan" PLAN_DIR="$plan_dir" BRIEF_DIR="$brief_dir" awk -v n="$n" '
   function stderr(msg) {
     print msg | "cat >&2"
+  }
+
+  # Only encode the new directory prefix. Leave the original URL, title,
+  # percent escapes, query and fragment intact.
+  BEGIN {
+    p = split(ENVIRON["PLAN_DIR"], src, "/")
+    b = split(ENVIRON["BRIEF_DIR"], dst, "/")
+    for (i = 1; i <= p && i <= b && src[i] == dst[i]; i++) {}
+    for (j = i; j <= b; j++) if (dst[j] != "") base = base "../"
+    for (j = i; j <= p; j++) if (src[j] != "") base = base src[j] "/"
+    gsub(/%/, "%25", base)
+    gsub(/ /, "%20", base)
+    gsub(/#/, "%23", base)
+    gsub(/[?]/, "%3F", base)
+    gsub(/\(/, "%28", base)
+    gsub(/\)/, "%29", base)
+    gsub(/</, "%3C", base)
+    gsub(/>/, "%3E", base)
+  }
+
+  # Inline links, images and reference definitions in the extracted text.
+  # Skip code spans and destinations with their own scheme, root or anchor.
+  function rebase(line,    result, token, code) {
+    if (base == "" || !index(line, "]") || line ~ /^(    |\t)/) return line
+    while (match(line, /`+|\]\([ \t]*<?|^ ? ? ?\[[^]]+\]:[ \t]*<?/)) {
+      token = substr(line, RSTART, RLENGTH)
+      result = result substr(line, 1, RSTART + RLENGTH - 1)
+      line = substr(line, RSTART + RLENGTH)
+      if (substr(token, 1, 1) == "`") {
+        if (!code) code = token
+        else if (token == code) code = ""
+      } else if (!code && line !~ /^($|[\/)#?> \t]|[A-Za-z][A-Za-z0-9+.-]*:)/) {
+        result = result base
+      }
+    }
+    return result line
   }
 
   function fence_step(line, f, line_no,    lead, rest, flen, info) {
@@ -119,6 +157,7 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
     sub(/\r$/, "")
     fence_step($0, fence, NR)
     if (!fence["in"]) {
+      $0 = rebase($0)
       id = task_heading_id($0)
       if (id != "") {
         header_done = seen_task = 1

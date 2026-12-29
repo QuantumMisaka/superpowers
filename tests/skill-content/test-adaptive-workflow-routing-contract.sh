@@ -25,6 +25,9 @@ for path in (root / 'skills/using-superpowers/references').glob('*-tools.md'):
 ref = root / 'skills/using-superpowers/references/behavior-failure-modes.md'
 assert ref.is_file(), ref
 assert 'behavior-failure-modes.md' in text, 'entry does not link the behavior reference'
+goal_ref = root / 'skills/using-superpowers/references/goal-alignment.md'
+assert goal_ref.is_file(), goal_ref
+assert 'goal-alignment.md' in text, 'entry does not link the goal-alignment reference'
 print('PASS: route identifiers, skill entry metadata, and reference files')
 print('NOT VERIFIED: authorization transitions or execution decisions; use the scenario evaluation')
 PY

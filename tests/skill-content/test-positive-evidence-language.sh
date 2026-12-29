@@ -38,6 +38,7 @@ skills = {
     "receiving-code-review",
     "requesting-code-review",
     "writing-skills",
+    "systematic-simplification",
 }
 
 for name in skills:

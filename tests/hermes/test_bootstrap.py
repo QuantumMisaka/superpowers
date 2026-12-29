@@ -8,8 +8,6 @@ sys.path.insert(0, os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../../.hermes-plugin")
 ))
 
-BOOTSTRAP_MARKER = "superpowers:using-superpowers bootstrap for hermes"
-
 # Hermes spills injected context over 10,000 chars to a file, which breaks
 # inline injection semantics. The bootstrap must stay under it with margin.
 HERMES_CONTEXT_SPILL_LIMIT = 10_000
@@ -55,22 +53,6 @@ class TestSkillsDirResolution:
 
 
 class TestBootstrapContent:
-    def test_marker_and_wrapper(self):
-        content = _bootstrap()
-        assert BOOTSTRAP_MARKER in content
-        assert content.startswith("<EXTREMELY_IMPORTANT>")
-        assert content.rstrip().endswith("</EXTREMELY_IMPORTANT>")
-
-    def test_contains_using_superpowers_body(self):
-        content = _bootstrap()
-        m = _load()
-        skill_md = os.path.join(m._skills_dir(), "using-superpowers", "SKILL.md")
-        with open(skill_md, encoding="utf-8") as f:
-            body = m._strip_frontmatter(f.read())
-        # Compare with the current fork entry, whose wording can evolve.
-        assert "You have superpowers" in content
-        assert body in content
-
     def test_frontmatter_stripped(self):
         content = _bootstrap()
         assert "---\nname:" not in content

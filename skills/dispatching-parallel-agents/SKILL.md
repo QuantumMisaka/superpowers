@@ -16,11 +16,13 @@ Handle work sequentially or in the main agent when failures share a root cause, 
 
 ## 2. Prepare Focused Work Packages
 
-Give each child its question or deliverable, starting evidence, allowed writes, and what to return. For example, three failures in one abort handler belong to one investigation; a separate read-only review of an unrelated parser can proceed alongside it.
+Give each collaborator a question or deliverable, the starting evidence, the scope of permitted changes, what to return, and how to verify it. For example, three failures in one abort handler belong to one investigation; a separate read-only review of an unrelated parser can proceed alongside it.
 
 ## 3. Dispatch and Coordinate
 
-Choose a [role by deliverable](../using-superpowers/references/role-selection.md). Launch within the session’s slot limit, queue excess packages, and continue independent local work while they run.
+Check who already owns each part. In Herdr, [check with existing collaborators](../herdr-collaboration/SKILL.md) before assigning related work. For independent tasks that still need an owner, choose a [subagent by deliverable](../using-superpowers/references/role-selection.md).
+
+Start the work that will unblock the next decision or shorten delivery. Add parallel work while it brings independent evidence or saves time after coordination costs. Leave capacity free when more results would just wait for the same decision. If new evidence couples active tasks, share it with the affected owners, [revise the dependencies](../subagent-driven-development/SKILL.md#3-act-on-evidence-during-the-work) and continue the independent parts.
 
 ## 4. Verify and Integrate
 

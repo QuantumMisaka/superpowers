@@ -6,7 +6,7 @@
 
 | 资产 | 维护位置与消费方式 |
 | --- | --- |
-| 工程方法 | `skills/*/`；`using-superpowers` 是入口，按任务加载支撑技能 |
+| 工程方法 | `skills/*/`；`using-superpowers` 是入口，按任务加载支撑技能；新增独立 Skill 须有单一职责、窄触发与边界场景验证，避免重复已有工作流 |
 | 通用角色正文 | `skills/using-superpowers/references/roles/`，唯一可编辑源 |
 | 角色简介与权限类别 | `skills/using-superpowers/assets/subagents/roles.toml` |
 | GPT／DeepSeek 默认路由 | `skills/using-superpowers/assets/subagents/presets/` |
@@ -42,6 +42,8 @@ bash tests/codex/test-package-codex-plugin.sh
 
 同名计划通过独占标记分配工作目录。同一计划的重复调用复用目录。简报保留计划头，在同级或更高标题前结束，编号重复或计划缺失时报错。提交审阅包固定两端的提交并保留提交正文，未提交改动仍按指定路径生成快照。无扩展名的派发脚本用 LF 和 Bash，Hermes 子代理按任务加载所需技能。
 
+[`task-brief`](../../skills/subagent-driven-development/scripts/task-brief) 按简报输出目录换算行内链接、图片和随任务保留的引用定义里的相对路径。要换目录时直接指定 `OUTFILE` 重新生成。跨工作区交接时，确认接手者能打开所需原件。脚本只处理逐行可辨认的 Markdown，代码示例、纯页内锚点、根路径和外部链接沿用原文。指向计划其他章节时，使用带文件名的链接，便于接手者回到完整计划。
+
 父仓 `sync-superpowers.sh` 默认同步 fork 与 origin，`--mount` 只更新本机软链；两者都不执行 obra 的版本合并。上游是否更新，以成功的远端查询与 Git 比较为准。
 
 ## 发布与跨机更新
@@ -51,7 +53,7 @@ bash tests/codex/test-package-codex-plugin.sh
 3. 个人消费仓更新 submodule pin，重新生成兼容快照并验证；公共源先可达，消费仓再引用该提交。
 4. 协作者更新已选源码或插件；源码挂载新增技能、原生角色重新 apply/check 的操作，以 README 与子代理说明为准。
 
-Codex 插件打包入口为 `scripts/package-codex-plugin.sh`，从 Git ref 提取运行资源，并需要已有包提供的技能元数据。`README.md` 与 `skills/` 随包发布；`AGENTS.md` 等维护入口、`docs/` 和测试不随运行包发布。修改资源引用时同时检查源码与包内的相对路径。插件清单应准确标明 fork 来源及上游归属。
+Codex 插件打包入口为 `scripts/package-codex-plugin.sh`，从 Git ref 提取运行资源，优先使用各 Skill 随源码提供的元数据，缺项从已有包补齐。`README.md` 与 `skills/` 随包发布；`AGENTS.md` 等维护入口、`docs/` 和测试不随运行包发布。修改资源引用时同时检查源码与包内的相对路径。插件清单应准确标明 fork 来源及上游归属。
 
 ## 设计与历史入口
 

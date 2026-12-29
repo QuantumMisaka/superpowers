@@ -2,34 +2,41 @@
 
 **Load this reference when** writing tests, choosing doubles or deciding which checks to keep.
 
-## Overview
+## Choosing Cases
 
-A test exists to catch a specific break. Two principles govern everything
-here:
+Start from the outcome and inspect the cases already exercising it. Walk
+one plausible wrong result through the suite. Where would it be detected?
+If an existing check would catch it for the right reason, run that check.
+If the suite would miss it, choose the input and observation that expose it.
 
-```
-1. Every test names the break it catches
-2. Every test exercises the owning behavior at an appropriate boundary
-```
+- **Equivalent inputs.** Choose a representative when several values exercise
+  the same rule with the same consequence. Repeated examples can still matter
+  when they probe different encodings, units, platforms or histories.
+- **Real boundaries.** If a batch can contain up to 100 records, acceptance
+  at 100 and rejection at 101 catch different mistakes. A dozen ordinary
+  sizes below the limit may add little. Use a shared case table when the
+  setup and observation are the same.
+- **Interactions.** A timeout followed by a successful retry can duplicate
+  a write. Reproduce that sequence and check the resulting records. Tests
+  of timeout handling and successful writes in isolation can both pass.
+- **Independent guarantees.** The same dataset can support several checks.
+  For example, the mean numerical error may stay within tolerance while two
+  candidates swap order. If the ordering matters to the decision, verify it
+  directly as well. Share the fixture and keep the failures distinguishable.
 
-For applicable behavior changes, TDD supports both: a test written first and watched
-failing against the baseline has already proven it can detect the missing
-behavior. Exercise real dependencies only when their side effects are
-authorized and controlled; a faithful offline double is also valid when a
-dependency is external, unavailable, slow, nondeterministic, or otherwise
-unreasonable to run in the test.
+Diagnostics can be exhaustive when that helps locate a fault. For lasting
+coverage, weigh the failures a check exposes, how quickly it identifies the
+cause, and the cost of maintaining its setup. Keep systematic sweeps when the
+requirement itself spans a range or rare combinations matter.
 
 ## Principle 1: Name the Break
 
-Before writing the test body, answer: **what production change should
-make this test fail — and is that change a bug or a decision?** A test
-earns its place by catching a wrong branch, missing side effect, wrong
-argument, boundary case, or broken contract.
+**Which production change should make this test fail?** Describe the
+specific mistake a future maintainer could make and its consequence.
 
-**Derive expectations independently.** Use literals and hand-checked
-fixtures; table-driven tests with literal `want` values are the preferred
-shape. An expectation computed by the code under test — or its helpers —
-passes no matter what that code does:
+**Derive expectations independently.** Use a hand-checked fixture, a known
+invariant or an independent reference. Reusing the implementation to derive
+an expected value can reproduce the same mistake on both sides.
 
 ```typescript
 // ❌ Mirror assertion: the same builder computes both sides — always true
@@ -40,54 +47,33 @@ expect(buildSearchQuery({ tag: 'urgent' })).toBe(expected);
 expect(buildSearchQuery({ tag: 'urgent' })).toBe('tag:"urgent"');
 ```
 
-**No change detectors.** If only intentional decisions can fail a test —
-an incidental constant, private structure, or wording that is not a public
-contract — it fires on redesign and sleeps through bugs. Test the behavior
-that depends on the decision: not `expect(MAX_RETRIES).toBe(5)` but "a failing
-call is retried 5 times and the 6th attempt never happens." Exact wording is a
-valid assertion when it is a documented user-facing or serialized contract;
-otherwise assert the observable outcome rather than incidental text.
+**Check the public promise.** If the contract permits five retries, verify
+that a persistent failure causes five retries and stops there. A private
+constant can change during refactoring. Exact wording matters when callers
+or readers rely on it as part of a published contract.
 
-**Behavior, not text.** Asserting that a script, skill, or config
-contains an exact line proves only that the source is the source. Run
-scripts against controlled inputs and assert outputs, side effects, or
-exit codes. Documents that instruct agents are tested by the consuming
-agent's behavior (superpowers:writing-skills); human prose alone usually needs
-no automated test.
+**Choose an observable result.** Run scripts against controlled inputs and
+inspect outputs, side effects or exit codes. Exercise configuration through
+its consumer. Evaluate agent instructions through [realistic decisions](../writing-skills/SKILL.md).
+Human prose usually calls for a reader's judgment.
 
-**Your code, not the framework.** Test the contract your code makes at
-its boundaries — the route you register, the query you emit, the payload
-you produce. Upstream mechanics are their maintainers' tests to write
-(the classic: asserting your router invokes a registered handler — that
-is the framework's test, not yours). When upstream behavior genuinely
-surprised you, write one narrow characterization test naming the
-assumption. The same boundary applies inside your code: constructors,
-getters, constants, and trivial forwarding earn tests only when they
-validate, normalize, default, derive, enforce, or cause side effects —
-otherwise assert the first consumer-visible result that depends on them.
+**Test what the project owns.** Check the route the application registers,
+the query it sends or the payload it produces. Exercise a framework detail
+when the application relies on a surprising behavior. For a forwarding
+helper, check the first consumer-visible result. A helper that validates,
+normalizes or enforces a rule can justify a focused test of its own.
 
-### Gate Function
-
-```
-BEFORE writing the test body:
-  Name the production change that would make this test fail.
-
-  Cannot name one            → redesign around an observable behavior
-  "The source text changed"  → run the artifact and assert its effects
-  Only intentional decisions → change detector; test the behavior
-                               that depends on the decision
-
-  Confirm the expected value is derived without the code under test.
-  IF it reuses the code's logic or helpers:
-    Replace it with a literal or hand-checked fixture
-```
+For example, a plug-in extracts a document body and passes it to a session
+hook. Reusing the extractor to build the expected body lets a truncation
+affect both sides. Read the fixture independently and compare it to the
+text actually returned by the hook. A small parser case can still catch a
+different fault, such as dropping plain text with no metadata.
 
 ## Principle 2: Exercise the Owning Behavior
 
-**A double is not the behavior under test.** An assertion that only proves a
-mock is present says nothing about the component. Assert the owning component's
-observable behavior; assertions about a double's arguments, calls, or ordering
-are appropriate when that interaction is itself the contract.
+**Observe the component under test.** Check the effect the caller needs.
+Assert the arguments, call count or order at a dependency boundary when
+that interaction is part of the contract.
 
 ```typescript
 // ✅ Real behavior
@@ -96,9 +82,6 @@ expect(screen.getByRole('navigation')).toBeInTheDocument();
 // ❌ Mock existence
 expect(screen.getByTestId('sidebar-mock')).toBeInTheDocument();
 ```
-
-**your human partner's correction:** "Are we testing the behavior of a
-mock?"
 
 **Use a double at the right level.** Identify the side effects the test depends
 on and keep those real where practical and within authorized, controlled
@@ -118,47 +101,24 @@ vi.mock('ToolCatalog', () => ({
 vi.mock('MCPServerManager');
 ```
 
-**Make doubles specific.** When arguments, call counts, or ordering are
-part of the contract, assert them — a fake that accepts anything verifies
-nothing. Give each branch (success, error, malformed) its own fixture or
-spy, so the wrong branch cannot satisfy the expectation.
+**Make doubles specific.** Model the fields and semantics consumed by the
+path, including those used downstream. Share setup where practical and make
+responses distinguishable so taking the wrong branch fails the check.
 
-**Keep doubles realistic for the contract under test.** Include the fields and
-semantics consumed by the code path, and use complete fixtures for boundary or
-integration checks. A deliberately minimal double is fine when the test owns a
-narrow interface and its assumptions are explicit; do not omit fields that
-downstream behavior relies on.
-
-**Production classes carry production methods only.** Cleanup that only
-tests need lives in test utilities, never as a `destroy()` on the
-production class. Ask: is this method called only from tests? Does this
-class own this resource's lifecycle? Wrong answers → test utility.
+**Keep test cleanup in test utilities.** Add lifecycle methods to a
+production class when it owns the resource in ordinary use.
 
 **Prefer real components over complex doubles when practical.** When double
 setup obscures the test logic, misses methods required by the contract, or
 breaks whenever its shape changes, use an integration test with real
-components or a smaller boundary double. **your human partner's question:**
-"Do we need to be using a mock here?"
-
-### Gate Function
-
-```
-BEFORE adding a mock or test helper:
-  Identify the side effects the test depends on; keep those real where
-  practical and within authorized, controlled scope; isolate a slow, external,
-  or unavailable level below them.
-
-  Double responses model the fields and semantics required by the contract.
-
-  A method only tests call lives in test utilities, not production.
-
-  About to assert on the mock itself?
-    Unmock it or delete the assertion.
-```
+components or a smaller boundary double.
 
 ## Test Portfolio Maintenance
 
-Ask what a future change could break and how the next maintainer would find out.
+Review the combined work from all contributors. Look for duplicate fixtures
+and for failures that only occur when the parts interact. A single shared
+check may cover several packages. Keep a local check too when it protects a
+distinct contract or makes an expensive failure easy to locate.
 
 | Purpose | Where the check belongs |
 | --- | --- |

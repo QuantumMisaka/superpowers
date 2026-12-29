@@ -59,6 +59,10 @@ PY_INSTALL
 
 挂载让 Codex 能发现技能，这段入口让工作请求能够触发使用。`using-superpowers` 会按需要引用其余 Skills，因此默认安装整套目录。
 
+使用 Herdr 时，先按[项目交接](skills/herdr-collaboration/SKILL.md)核对已有协作者和原件。需要新开临时子代理时，再选择下节的角色。
+
+日常开发随改动清理旧路径；遇存量复杂度需要独立减法、重构或旧路径退役时，使用[系统性简化与退役](skills/systematic-simplification/SKILL.md)。
+
 ### 3. 选择子代理使用方式
 
 默认可以沿用 Codex 已有的通用子代理模型，按需读取角色正文。要启用或核对原生子代理工具，先运行 `codex features list`；在已验证的 0.169.0 中，可用 `codex features enable multi_agent_v2` 启用 V2。其他版本按该版本实际提供的开关操作。

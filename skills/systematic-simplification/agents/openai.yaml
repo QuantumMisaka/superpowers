@@ -1,0 +1,3 @@
+interface:
+  display_name: "系统性简化与退役"
+  short_description: "在独立清理或重构减法时，核清依赖并退役失效代码、脚本、测试、文档与流程"
